@@ -22,15 +22,33 @@ export class WindowManager {
      */
     bindRoot(rootEl) {
         if (!rootEl) return;
+        const DOCKED_IDS = new Set(['win-planes', 'win-controls']);
+
         rootEl.querySelectorAll('.ios-window').forEach(win => {
             this._windows.add(win);
-            const onFocus = () => this.bringToFront(win);
-            win.addEventListener('pointerdown', onFocus);
-            this._cleanups.push(() => win.removeEventListener('pointerdown', onFocus));
+            if (!DOCKED_IDS.has(win.id)) {
+                const onFocus = () => this.bringToFront(win);
+                win.addEventListener('pointerdown', onFocus);
+                this._cleanups.push(() => win.removeEventListener('pointerdown', onFocus));
+            }
         });
+
+        // 每次切换实验时，同步当前停靠面板的 body 布局状态（保持用户的展开/隐藏偏好）
+        const syncDockedState = (id, bodyClass) => {
+            const win = document.getElementById(id);
+            if (!win) return;
+            const hidden = document.body.classList.contains(bodyClass);
+            win.classList.toggle('is-hidden', hidden);
+            if (id === 'win-planes') {
+                win.classList.toggle('is-expanded', document.body.classList.contains('studio-bottom-expanded'));
+            }
+        };
+        syncDockedState('win-planes', 'studio-bottom-hidden');
+        syncDockedState('win-controls', 'studio-right-hidden');
 
         rootEl.querySelectorAll('[data-drag-handle]').forEach(handle => {
             const winId = handle.getAttribute('data-drag-handle');
+            if (DOCKED_IDS.has(winId)) return; // 底部观测坞与右侧检视坞为固定停靠面板
             const win = document.getElementById(winId);
             if (!win) return;
 
@@ -96,14 +114,25 @@ export class WindowManager {
         if (!win) return;
         const shouldShow = typeof forceShow === 'boolean' ? forceShow : win.classList.contains('is-hidden');
         win.classList.toggle('is-hidden', !shouldShow);
+        if (winId === 'win-planes') {
+            document.body.classList.toggle('studio-bottom-hidden', !shouldShow);
+        } else if (winId === 'win-controls') {
+            document.body.classList.toggle('studio-right-hidden', !shouldShow);
+        }
         if (shouldShow) {
             win.classList.remove('is-collapsed');
-            this.bringToFront(win);
+            if (winId !== 'win-planes' && winId !== 'win-controls') {
+                this.bringToFront(win);
+            }
         }
         if (btn) btn.classList.toggle('is-active', shouldShow);
     }
 
     collapse(winId) {
+        if (winId === 'win-planes' || winId === 'win-controls') {
+            this.toggle(winId, false);
+            return;
+        }
         const win = document.getElementById(winId);
         if (!win) return;
         win.classList.toggle('is-collapsed');
@@ -119,6 +148,10 @@ export class WindowManager {
         win.classList.remove('is-collapsed');
         const shouldExpand = typeof forceExpand === 'boolean' ? forceExpand : !win.classList.contains('is-expanded');
         win.classList.toggle('is-expanded', shouldExpand);
+        if (winId === 'win-planes') {
+            document.body.classList.toggle('studio-bottom-expanded', shouldExpand);
+            return;
+        }
         this.bringToFront(win);
         requestAnimationFrame(() => this.clampToViewport(win));
     }

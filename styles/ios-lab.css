@@ -26,6 +26,28 @@
     --ios-radius-card: 14px;
     --ios-radius-ctrl: 10px;
     --ios-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* 四区停靠工作台尺寸变量（对标 OpticSim 3D 布局） */
+    --studio-top-h: 48px;
+    --studio-status-h: 26px;
+    --studio-left-w: 244px;
+    --studio-right-w: 320px;
+    --studio-bottom-h: 232px;
+    --studio-panel-bg: rgba(15, 18, 25, 0.94);
+    --studio-panel-border: rgba(255, 255, 255, 0.09);
+}
+
+body.studio-left-hidden {
+    --studio-left-w: 0px;
+}
+body.studio-right-hidden {
+    --studio-right-w: 0px;
+}
+body.studio-bottom-hidden {
+    --studio-bottom-h: 0px;
+}
+body.studio-bottom-expanded {
+    --studio-bottom-h: 348px;
 }
 
 body.lab-bright {
@@ -57,14 +79,16 @@ html, body {
     font-variant-numeric: tabular-nums;
 }
 
-/* 全屏 3D 光学实验空间 */
+/* 居中无遮挡 3D 光学实验视口（随四区面板开关自动缩放） */
 #lab-stage {
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+    top: var(--studio-top-h);
+    left: var(--studio-left-w);
+    right: var(--studio-right-w);
+    bottom: calc(var(--studio-bottom-h) + var(--studio-status-h));
     z-index: 0;
     background: #05070c;
+    transition: left 0.2s var(--ios-ease), right 0.2s var(--ios-ease), bottom 0.2s var(--ios-ease);
 }
 
 #three-container {
@@ -252,17 +276,47 @@ html, body {
     transform: scale(0.95);
 }
 
-#global-lab-dock {
+/* 顶部工作台全局栏 (48px) */
+#studio-topbar {
     position: fixed;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 30;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--studio-top-h);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    background: var(--studio-panel-bg);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border-bottom: 1px solid var(--studio-panel-border);
+}
+.studio-topbar-left,
+.studio-topbar-center,
+.studio-topbar-right {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+.studio-topbar-center {
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.studio-topbar-center::-webkit-scrollbar {
+    display: none;
+}
+
+#global-lab-dock {
+    position: static;
+    transform: none;
 }
 
 .ios-popover {
     position: fixed;
-    top: 64px;
+    top: calc(var(--studio-top-h) + 6px);
     left: 50%;
     transform: translateX(-50%);
     width: 286px;
@@ -523,22 +577,251 @@ input[type="range"].ios-slider::-moz-range-thumb {
     box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
 }
 
-/* 浮动窗口标准槽位布局 */
+/* 左侧停靠实验导航目录 (244px) */
+#studio-left-dock {
+    position: fixed;
+    top: var(--studio-top-h);
+    left: 0;
+    bottom: var(--studio-status-h);
+    width: var(--studio-left-w);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    background: var(--studio-panel-bg);
+    border-right: 1px solid var(--studio-panel-border);
+    overflow: hidden;
+    transition: width 0.2s var(--ios-ease), opacity 0.2s ease;
+}
+body.studio-left-hidden #studio-left-dock {
+    width: 0;
+    border-right-width: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+.studio-dock-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 10px 6px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.studio-dock-search input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 12px;
+}
+.studio-dock-search input::placeholder {
+    color: rgba(235, 235, 245, 0.36);
+}
+.studio-dock-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 6px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.studio-nav-heading {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: rgba(235, 235, 245, 0.42);
+    padding: 0 6px 5px;
+    text-transform: uppercase;
+}
+.studio-nav-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(235, 235, 245, 0.78);
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.studio-nav-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+.studio-nav-item.is-active {
+    background: rgba(10, 132, 255, 0.20);
+    border-color: rgba(10, 132, 255, 0.55);
+    color: #ffffff;
+}
+.studio-nav-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+}
+.studio-nav-item.is-active .studio-nav-dot {
+    background: #64d2ff;
+    box-shadow: 0 0 8px #64d2ff;
+}
+.studio-dock-footer {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--studio-panel-border);
+    background: rgba(10, 12, 18, 0.55);
+}
+.studio-quick-btn {
+    padding: 5px 4px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: rgba(235, 235, 245, 0.78);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+}
+.studio-quick-btn:hover {
+    background: rgba(10, 132, 255, 0.25);
+    color: #ffffff;
+}
+
+/* 底部系统状态栏 (26px) */
+#studio-statusbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--studio-status-h);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 11px;
+    background: rgba(11, 14, 20, 0.96);
+    border-top: 1px solid var(--studio-panel-border);
+}
+
+/* 视口内悬浮实验 HUD 胶囊（自动对齐 3D 视口左上角） */
+#experiment-ui-root > header {
+    top: calc(var(--studio-top-h) + 12px) !important;
+    left: calc(var(--studio-left-w) + 12px) !important;
+    max-width: calc(100vw - var(--studio-left-w) - var(--studio-right-w) - 24px) !important;
+    z-index: 22 !important;
+    transition: left 0.2s var(--ios-ease);
+}
+
+/* 底部停靠式 2D 定量观测分析坞 (#win-planes) */
 #win-planes {
-    bottom: 16px;
-    left: 16px;
-    width: 528px;
-    max-width: calc(100vw - 32px);
+    position: fixed;
+    top: auto !important;
+    left: var(--studio-left-w) !important;
+    right: var(--studio-right-w) !important;
+    bottom: var(--studio-status-h) !important;
+    width: auto !important;
+    max-width: none !important;
+    height: var(--studio-bottom-h);
+    max-height: var(--studio-bottom-h) !important;
+    border-radius: 0 !important;
+    background: var(--studio-panel-bg);
+    border: none;
+    border-top: 1px solid var(--studio-panel-border);
+    box-shadow: none;
     z-index: 20;
+    transition: left 0.2s var(--ios-ease), right 0.2s var(--ios-ease), height 0.2s var(--ios-ease);
 }
-#win-planes.is-expanded {
-    width: min(780px, calc(100vw - 32px));
+#win-planes .ios-win-header {
+    height: 32px;
+    padding: 0 12px;
+    cursor: default;
 }
-#win-planes.fpm-planes-win {
-    width: 640px;
+#win-planes .ios-win-grip {
+    display: none;
 }
-#win-planes.fpm-planes-win.is-expanded {
-    width: min(900px, calc(100vw - 32px));
+#win-planes .ios-win-body {
+    padding: 8px 14px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+#win-planes .plane-frame {
+    aspect-ratio: 1 / 1;
+    height: calc(var(--studio-bottom-h) - 84px);
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    border-radius: 9px;
+}
+#win-planes.is-hidden {
+    display: none !important;
+}
+
+/* 右侧停靠式属性检视与控制坞 (#win-controls) */
+#win-controls {
+    position: fixed;
+    top: var(--studio-top-h) !important;
+    right: 0 !important;
+    left: auto !important;
+    bottom: var(--studio-status-h) !important;
+    width: var(--studio-right-w) !important;
+    max-width: var(--studio-right-w) !important;
+    max-height: none !important;
+    height: auto !important;
+    border-radius: 0 !important;
+    background: var(--studio-panel-bg);
+    border: none;
+    border-left: 1px solid var(--studio-panel-border);
+    box-shadow: none;
+    z-index: 21;
+}
+#win-controls .ios-win-header {
+    height: 36px;
+    padding: 0 12px;
+    cursor: default;
+}
+#win-controls .ios-win-grip {
+    display: none;
+}
+#win-controls .ios-win-body {
+    padding: 10px 12px 14px;
+    overflow-y: auto;
+}
+#win-controls.is-hidden {
+    display: none !important;
+}
+
+/* 非模态浮动弹窗（BOM 与原理，保持可拖拽且不遮挡全屏） */
+#win-bom {
+    top: calc(var(--studio-top-h) + 18px);
+    left: calc(var(--studio-left-w) + 18px);
+    width: 600px;
+    max-width: calc(100vw - var(--studio-left-w) - var(--studio-right-w) - 36px);
+    max-height: calc(100vh - var(--studio-top-h) - var(--studio-status-h) - 40px);
+    z-index: 32;
+}
+
+#win-theory {
+    top: calc(var(--studio-top-h) + 18px);
+    left: calc(var(--studio-left-w) + 18px);
+    width: 440px;
+    max-width: calc(100vw - var(--studio-left-w) - var(--studio-right-w) - 36px);
+    max-height: calc(100vh - var(--studio-top-h) - var(--studio-status-h) - 40px);
+    z-index: 33;
+}
+
+/* 相机视角胶囊坞（自动停靠在 3D 视口右下角） */
+#camera-dock {
+    position: fixed;
+    bottom: calc(var(--studio-bottom-h) + var(--studio-status-h) + 12px);
+    right: calc(var(--studio-right-w) + 12px);
+    z-index: 24;
+    transition: right 0.2s var(--ios-ease), bottom 0.2s var(--ios-ease);
 }
 
 /* FPM 交互式 LED 阵列面板与操作按钮 */
@@ -635,82 +918,20 @@ input[type="range"].ios-slider::-moz-range-thumb {
     transform: scale(0.96);
 }
 
-#win-controls {
-    top: 68px;
-    right: 16px;
-    width: 332px;
-    max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 140px);
-    z-index: 21;
-}
-
-#win-bom {
-    top: 68px;
-    left: 16px;
-    width: 600px;
-    max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 140px);
-    z-index: 22;
-}
-
-#win-theory {
-    top: 68px;
-    left: 16px;
-    width: 440px;
-    max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 140px);
-    z-index: 23;
-}
-
-#camera-dock {
-    position: fixed;
-    bottom: 16px;
-    right: 16px;
-    z-index: 25;
-}
-
-@media (max-width: 1220px) {
-    #global-lab-dock {
-        top: 64px;
-        max-width: calc(100vw - 24px);
-        overflow-x: auto;
-    }
-    .ios-popover {
-        top: 112px;
-    }
-    #win-controls {
-        top: 112px;
-        max-height: calc(100vh - 180px);
-    }
-    #win-bom, #win-theory {
-        top: 112px;
-        max-height: calc(100vh - 180px);
-    }
-}
-
 @media (max-width: 980px) {
-    #win-planes {
-        bottom: 66px;
-        left: 12px;
-        width: calc(100vw - 24px);
+    :root {
+        --studio-left-w: 0px;
+        --studio-right-w: 280px;
+        --studio-bottom-h: 204px;
     }
-    #win-controls {
-        top: 112px;
-        right: 12px;
-        width: min(332px, calc(100vw - 24px));
-        max-height: calc(100vh - 186px);
+    #studio-left-dock {
+        width: 244px;
+        box-shadow: 12px 0 32px rgba(0, 0, 0, 0.55);
     }
     #win-bom, #win-theory {
-        top: 112px;
         left: 12px;
         width: calc(100vw - 24px);
-        max-height: calc(100vh - 186px);
-    }
-    #camera-dock {
-        bottom: 12px;
-        left: 50%;
-        right: auto;
-        transform: translateX(-50%);
+        max-width: calc(100vw - 24px);
     }
 }
 

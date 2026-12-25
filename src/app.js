@@ -47,6 +47,17 @@ class OpticsLabApp {
             stage: this.stage,
             windowManager: this.windowManager,
             prefs: this.prefs,
+            experiments: EXPERIMENTS,
+            onSelectExperiment: nextId => {
+                const nextExp = getExperimentById(nextId);
+                const url = new URL(window.location.href);
+                url.searchParams.set('exp', nextId);
+                window.history.replaceState({}, '', url);
+                this.mountExperiment(nextId);
+                if (nextExp && this.windowManager) {
+                    this.windowManager.showToast(`已切换：${nextExp.name}`);
+                }
+            },
             onPrefsChange: (prefs, key) => {
                 if (this.activeInstance && typeof this.activeInstance.onPrefsChange === 'function') {
                     this.activeInstance.onPrefsChange(prefs, key);
@@ -104,6 +115,7 @@ class OpticsLabApp {
         });
 
         this._mountExperimentSwitcher();
+        this.shell.setActiveExperiment(exp);
         this.shell.sync();
         this.shell.syncWindowButtons();
     }
