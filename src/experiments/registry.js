@@ -1,6 +1,6 @@
 /**
  * 光学实验注册表 (Experiment Registry)
- * 覆盖物理光学、信息光学、光谱测量与计算成像九大核心实验：
+ * 覆盖物理光学、信息光学、光谱测量、计算成像与自由光路搭建十大核心实验：
  * 1. 4F 空间滤波    — 傅里叶光学与相干成像
  * 2. 迈克尔逊干涉   — 分振幅干涉、等倾/等厚与时间相干性
  * 3. 偏振与波片     — 马吕斯定律、波片调制、3D 电场矢量波与邦加球
@@ -10,6 +10,7 @@
  * 7. 布儒斯特角     — 菲涅耳 s/p 偏振反射率曲线、布儒斯特零反射与 2θi 测角追踪
  * 8. 光栅光谱仪     — 反射式闪耀光栅方程、多波长三维色散分束与线阵 CMOS 谱线分析
  * 9. 傅里叶叠层显微 — 多角度 LED 阵列照明、合成大 NA 超分辨与叠层定量相位恢复
+ * 10. 自由光路沙盒  — 非序列 3D 几何光线追迹、Sellmeier 色散、M6 台面拖拽与点列图 RMS
  */
 import { FourFExperiment } from './four-f/index.js';
 import { MichelsonExperiment } from './michelson/index.js';
@@ -20,6 +21,7 @@ import { FabryPerotExperiment } from './fabry-perot/index.js';
 import { BrewsterExperiment } from './brewster/index.js';
 import { GratingExperiment } from './grating/index.js';
 import { FpmExperiment } from './fpm/index.js';
+import { SandboxExperiment } from './sandbox/index.js';
 
 export const EXPERIMENTS = [
     FourFExperiment,
@@ -30,7 +32,8 @@ export const EXPERIMENTS = [
     FabryPerotExperiment,
     BrewsterExperiment,
     GratingExperiment,
-    FpmExperiment
+    FpmExperiment,
+    SandboxExperiment
 ];
 
 export function getExperimentById(id) {

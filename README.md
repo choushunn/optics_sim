@@ -34,6 +34,8 @@ OPTICS/
     ├── core/                       # 纯物理与数学内核（零 DOM / 零 Three.js 依赖）
     │   ├── catalog.js              # 公制基准、波长光谱、透镜与探测器规格、NA/λ 截止计算
     │   ├── fft2d.js                # 零 GC 原生 2D Cooley-Tukey FFT/IFFT 引擎
+    │   ├── materials.js            # Schott/Corning Sellmeier 真实玻璃色散材料库
+    │   ├── raytracer.js            # 非序列 2D/3D 共面几何光线追迹与点列图 RMS 内核
     │   └── patterns.js             # 标准光学测试靶生成与图片载入工具
     ├── engine/                     # 通用 3D 光学实验室舞台与标准光机件资产库 (1:1 SI 米制)
     │   ├── lab-stage.js            # WebGL 舞台、双环境切换、暗/亮室照明、阻尼轨道相机
@@ -52,7 +54,7 @@ OPTICS/
     │   ├── lab-shell.js            # 顶部全局共用实验室设置栏（环境/照明/光线/动画/光束/标注）与统一窗口控制
     │   ├── window-manager.js       # 拖拽、置顶、折叠、放大、视口防溢出、Toast
     │   └── controls.js             # iOS UISlider 进度填充同步、通用图标
-    └── experiments/                # 可插拔光学实验目录（物理光学 + 信息光学 + 光谱测量 + 计算成像九大实验）
+    └── experiments/                # 可插拔光学实验目录（十大经典实验 + 自由光路沙盒）
         ├── registry.js             # 实验注册表（自动渲染左上角实验切换器，支持 ?exp=<id>）
         ├── four-f/                 # 实验 1：光学 4F 空间滤波系统 (?exp=4f-spatial-filtering)
         ├── michelson/              # 实验 2：迈克尔逊干涉仪 (?exp=michelson)
@@ -62,7 +64,8 @@ OPTICS/
         ├── fabry-perot/            # 实验 6：法布里-珀罗多光束干涉仪 (?exp=fabry-perot)
         ├── brewster/               # 实验 7：布儒斯特角与菲涅耳反射 (?exp=brewster)
         ├── grating/                # 实验 8：光栅光谱仪与色散测量 (?exp=grating)
-        └── fpm/                    # 实验 9：傅里叶叠层显微 (?exp=fpm)
+        ├── fpm/                    # 实验 9：傅里叶叠层显微 (?exp=fpm)
+        └── sandbox/                # 实验 10：自由光路搭建沙盒 (?exp=sandbox)
 ```
 
 ## 接入新光学实验指南

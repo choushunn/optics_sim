@@ -78,6 +78,8 @@ jobs:
           const modules = [
             "./src/core/catalog.js",
             "./src/core/fft2d.js",
+            "./src/core/materials.js",
+            "./src/core/raytracer.js",
             "./src/experiments/four-f/engine.js",
             "./src/experiments/diffraction/engine.js",
             "./src/experiments/michelson/engine.js",
@@ -86,7 +88,8 @@ jobs:
             "./src/experiments/fabry-perot/engine.js",
             "./src/experiments/brewster/engine.js",
             "./src/experiments/grating/engine.js",
-            "./src/experiments/fpm/engine.js"
+            "./src/experiments/fpm/engine.js",
+            "./src/experiments/sandbox/engine.js"
           ];
           for (const modPath of modules) {
             const mod = await import(modPath);

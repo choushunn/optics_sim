@@ -398,3 +398,112 @@ export function createLinearSpectrometerDetector({ canvas, showLabels = true, la
 
     return { group, tex, labelSprite };
 }
+
+/**
+ * Edmund Optics #47-282 / #47-277 TECHSPEC® 25.0 mm 60° 等边色散棱镜 (N-SF11 / N-BK7)
+ * 局部 XZ 三角形顶点与 src/core/raytracer.js getPrismVertices() 100% 一致
+ */
+export function createEquilateralPrismAssembly({ sideMm = 25.0, tintHex = 0xfde68a, showLabels = true, labelText = '等边棱镜' } = {}) {
+    const THREE = window.THREE;
+    const { Y_AXIS } = BENCH_METRICS;
+    const group = new THREE.Group();
+
+    const side = mm(sideMm);
+    const Rc = side / Math.sqrt(3);
+    const prismH = mm(25.0);
+
+    // Three.js Shape 在 XY 平面绘制，经 rotateX(Math.PI / 2) 后 (x, y) -> (x, 0, y)
+    const tri = new THREE.Shape();
+    tri.moveTo(0, -Rc);
+    tri.lineTo(side / 2, Rc * 0.5);
+    tri.lineTo(-side / 2, Rc * 0.5);
+    tri.closePath();
+
+    const prismGeo = new THREE.ExtrudeGeometry(tri, {
+        depth: prismH,
+        bevelEnabled: true,
+        bevelSize: mm(0.35),
+        bevelThickness: mm(0.35)
+    });
+    prismGeo.rotateX(Math.PI / 2);
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+        color: tintHex,
+        transparent: true,
+        opacity: 0.44,
+        roughness: 0.04,
+        metalness: 0.08,
+        side: THREE.DoubleSide
+    });
+    const prismMesh = new THREE.Mesh(prismGeo, glassMat);
+    prismMesh.position.y = Y_AXIS + prismH / 2;
+    group.add(prismMesh);
+
+    // 棱镜边缘细轮廓线（暗室中清晰可辨三棱几何）
+    const edgeLines = new THREE.LineSegments(
+        new THREE.EdgesGeometry(prismGeo, 25),
+        new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.42 })
+    );
+    edgeLines.position.copy(prismMesh.position);
+    group.add(edgeLines);
+
+    // 圆形托台 (Ø34 × 5 mm) + 桌面直装接杆
+    const blackMat = new THREE.MeshStandardMaterial({ color: 0x151a24, metalness: 0.65, roughness: 0.34 });
+    const stageDisk = new THREE.Mesh(new THREE.CylinderGeometry(mm(17), mm(17), mm(5), 28), blackMat);
+    stageDisk.position.y = Y_AXIS - prismH / 2 - mm(2.5);
+    group.add(stageDisk);
+    group.add(createTablePostAssembly(Y_AXIS - prismH / 2 - mm(5)));
+
+    const labelSprite = createLabelSprite(labelText, 'rgba(250, 204, 21, 0.35)', showLabels);
+    labelSprite.position.set(0, Y_AXIS + prismH / 2 + mm(24), 0);
+    group.add(labelSprite);
+
+    return { group, glassMat, labelSprite };
+}
+
+/**
+ * Thorlabs ID25/M 精密可调虹膜光阑 (OD 44 mm，通光孔径 1–25 mm，桌面直装)
+ */
+export function createIrisApertureAssembly({ clearApertureMm = 10.0, showLabels = true, labelText = '可调光阑' } = {}) {
+    const THREE = window.THREE;
+    const { Y_AXIS } = BENCH_METRICS;
+    const group = new THREE.Group();
+
+    const blackMat = new THREE.MeshStandardMaterial({ color: 0x141821, metalness: 0.68, roughness: 0.34 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide });
+    const outerR = mm(22.0);
+
+    function buildRing(innerMm) {
+        const innerR = Math.max(mm(1.0), Math.min(mm(18.0), mm(innerMm * 0.5)));
+        const shape = new THREE.Shape();
+        shape.absarc(0, 0, outerR, 0, Math.PI * 2, false);
+        const hole = new THREE.Path();
+        hole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: mm(6.5), bevelEnabled: true, bevelSize: mm(0.4), bevelThickness: mm(0.4), curveSegments: 32 });
+        geo.center();
+        geo.rotateY(Math.PI / 2);
+        return geo;
+    }
+
+    const bodyMesh = new THREE.Mesh(buildRing(clearApertureMm), blackMat);
+    bodyMesh.position.y = Y_AXIS;
+    group.add(bodyMesh);
+
+    // 底部安装块与桌面接杆
+    const boss = new THREE.Mesh(new THREE.BoxGeometry(mm(12), mm(6), mm(18)), leafMat);
+    boss.position.set(0, Y_AXIS - outerR - mm(2.5), 0);
+    group.add(boss);
+    group.add(createTablePostAssembly(Y_AXIS - outerR - mm(5)));
+
+    const labelSprite = createLabelSprite(labelText, 'rgba(148, 163, 184, 0.35)', showLabels);
+    labelSprite.position.set(0, Y_AXIS + outerR + mm(22), 0);
+    group.add(labelSprite);
+
+    function setClearAperture(caMm) {
+        bodyMesh.geometry.dispose();
+        bodyMesh.geometry = buildRing(caMm);
+    }
+
+    return { group, labelSprite, setClearAperture };
+}
