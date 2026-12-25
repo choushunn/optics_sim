@@ -39,6 +39,7 @@ export class LabShell {
         this._leftMode = 'nav'; // 'nav' | 'custom'
         this._hasCustomLeft = false;
         this._boundClick = e => this._onClick(e);
+        this._boundDblClick = e => this._onDblClick(e);
         this._boundInput = e => this._onInput(e);
         this._boundDocClick = e => this._onDocClick(e);
         this._boundKeyDown = e => this._onKeyDown(e);
@@ -134,14 +135,11 @@ export class LabShell {
                         <button data-light-mode="dark" class="light-seg-btn is-active" title="暗室激光对准模式">暗室</button>
                         <button data-light-mode="bright" class="light-seg-btn" title="亮室实验室照明模式">亮室</button>
                     </div>
-                    <!-- 暗室快捷档位 + 点击精细无级调光 -->
+                    <!-- 暗室快捷档位（单击切换档位，双击任意百分比弹出无级调光滑块） -->
                     <div id="inline-dark-presets" class="inline-flex items-center gap-0.5">
-                        <button data-dark-pct="0" class="dark-pct-btn is-active" title="纯暗室 0% 消光">0%</button>
-                        <button data-dark-pct="35" class="dark-pct-btn" title="微光 35% 装调">35%</button>
-                        <button data-dark-pct="75" class="dark-pct-btn" title="柔光 75% 读数">75%</button>
-                        <button id="btn-global-light-tune" class="ios-bar-btn !px-1.5 !h-7 text-white/60 hover:text-white" title="打开无级调光与色温详情" aria-expanded="false">
-                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-                        </button>
+                        <button data-dark-pct="0" class="dark-pct-btn is-active" title="纯暗室 0% 消光（双击精细调光）">0%</button>
+                        <button data-dark-pct="35" class="dark-pct-btn" title="微光 35% 装调（双击精细调光）">35%</button>
+                        <button data-dark-pct="75" class="dark-pct-btn" title="柔光 75% 读数（双击精细调光）">75%</button>
                     </div>
                     <!-- 亮室 4 色标准灯光直选色点（零弹窗一键切换） -->
                     <div id="inline-bright-dots" class="hidden items-center gap-1 pl-0.5">
@@ -240,6 +238,7 @@ export class LabShell {
         }
 
         this.rootEl.addEventListener('click', this._boundClick);
+        this.rootEl.addEventListener('dblclick', this._boundDblClick);
         this.rootEl.addEventListener('input', this._boundInput);
         document.addEventListener('pointerdown', this._boundDocClick);
         window.addEventListener('keydown', this._boundKeyDown);
@@ -474,11 +473,6 @@ export class LabShell {
             return;
         }
 
-        if (e.target.closest('#btn-global-light-tune')) {
-            this.setLightMenuOpen(!this._lightMenuOpen);
-            return;
-        }
-
         const segLight = e.target.closest('[data-light-mode]');
         if (segLight) {
             const mode = segLight.dataset.lightMode;
@@ -525,6 +519,12 @@ export class LabShell {
         }
     }
 
+    _onDblClick(e) {
+        if (e.target.closest('[data-dark-pct]')) {
+            this.setLightMenuOpen(!this._lightMenuOpen);
+        }
+    }
+
     _onInput(e) {
         if (e.target.id === 'studio-exp-search') {
             this._searchQuery = e.target.value || '';
@@ -543,7 +543,7 @@ export class LabShell {
 
     _onDocClick(e) {
         if (!this._lightMenuOpen) return;
-        if (e.target.closest('#lighting-popover') || e.target.closest('#btn-global-light-tune') || e.target.closest('#btn-global-light')) {
+        if (e.target.closest('#lighting-popover') || e.target.closest('#inline-dark-presets')) {
             return;
         }
         this.setLightMenuOpen(false);
@@ -575,6 +575,7 @@ export class LabShell {
     destroy() {
         if (this.rootEl) {
             this.rootEl.removeEventListener('click', this._boundClick);
+            this.rootEl.removeEventListener('dblclick', this._boundDblClick);
             this.rootEl.removeEventListener('input', this._boundInput);
             this.rootEl.innerHTML = '';
         }
