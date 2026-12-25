@@ -25,7 +25,7 @@ const DEFAULT_PARAMS = Object.freeze({
     defocusUm: 0,
     noisePct: 0.5,
     algorithm: 'rpie',
-    maxIters: 15,
+    maxIters: 50,
     recoverPupil: true
 });
 
@@ -102,17 +102,19 @@ export const FpmExperiment = {
             syncReadouts();
         }
 
-        function executeOneIteration() {
+        function executeOneIteration(renderNow = true) {
             const res = engine.runOneIteration(store.params, store.runtime.iterCount);
             store.runtime.iterCount += 1;
             store.runtime.scannedCount = engine.leds.length;
             store.runtime.lossHistory.push(res.dataRmse);
             store.runtime.lastAmpRmse = res.ampRmse;
             store.runtime.lastPhaseRmse = res.phaseRmse;
-            syncLedMatrixDOM();
-            syncReadouts();
-            canvas2D.render(engine, store.runtime.metrics, store);
-            scene3D.syncGeometry();
+            if (renderNow) {
+                syncLedMatrixDOM();
+                syncReadouts();
+                canvas2D.render(engine, store.runtime.metrics, store);
+                scene3D.syncGeometry();
+            }
         }
 
         function onStageTick() {
@@ -137,15 +139,41 @@ export const FpmExperiment = {
                     }
                 }
             } else if (store.runtime.runPhase === 'reconstructing') {
-                tickDivider++;
-                if (tickDivider >= 3) {
+                // 前 15 轮慢速教学演示（每 2 帧 1 轮），后续高轮次自适应加速（每帧 1-2 轮），兼顾直观性与 50-150 轮流畅度
+                const earlyPhase = store.runtime.iterCount < 15;
+                if (earlyPhase) {
+                    tickDivider++;
+                    if (tickDivider < 2) return;
                     tickDivider = 0;
-                    if (store.runtime.iterCount < store.params.maxIters) {
-                        executeOneIteration();
-                    } else {
-                        stopRunFPM();
-                        windowManager.showToast(`重建完成 · 合成 NA ${store.runtime.metrics.naSyn.toFixed(2)}`);
-                    }
+                }
+                const batch = earlyPhase ? 1 : (store.params.maxIters >= 90 ? 2 : 1);
+                for (let b = 0; b < batch && store.runtime.iterCount < store.params.maxIters; b++) {
+                    executeOneIteration(false);
+                }
+                syncLedMatrixDOM();
+                syncReadouts();
+                canvas2D.render(engine, store.runtime.metrics, store);
+                scene3D.syncGeometry();
+                if (store.runtime.iterCount >= store.params.maxIters) {
+                    stopRunFPM();
+                    windowManager.showToast(`重建完成 (${store.runtime.iterCount} 轮) · 合成 NA ${store.runtime.metrics.naSyn.toFixed(2)}`);
+                }
+            } else if (store.runtime.runPhase === 'fast') {
+                // 时间片分帧极速重建（单帧预算 ≤ 18 ms，避免 150 轮 × 81 LED 阻塞主线程）
+                const tStart = performance.now();
+                let steps = 0;
+                while (store.runtime.iterCount < store.params.maxIters && (steps === 0 || performance.now() - tStart < 18)) {
+                    executeOneIteration(false);
+                    steps++;
+                }
+                syncLedMatrixDOM();
+                syncReadouts();
+                canvas2D.render(engine, store.runtime.metrics, store);
+                scene3D.syncGeometry();
+                if (store.runtime.iterCount >= store.params.maxIters) {
+                    const total = store.runtime.iterCount;
+                    stopRunFPM();
+                    windowManager.showToast(`极速完成 ${total} 轮 ${store.params.algorithm.toUpperCase()} 重建`);
                 }
             }
         }
@@ -216,7 +244,9 @@ export const FpmExperiment = {
             const running = store.runtime.isRunning;
             btn.classList.toggle('is-running', running);
             if (running) {
-                txt.textContent = store.runtime.runPhase === 'scanning' ? '暂停扫描采集' : '暂停叠层重建';
+                txt.textContent = store.runtime.runPhase === 'scanning'
+                    ? '暂停扫描采集'
+                    : (store.runtime.runPhase === 'fast' ? '暂停极速重建' : '暂停叠层重建');
                 ico.innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
             } else {
                 txt.textContent = store.runtime.iterCount > 0 && store.runtime.iterCount < store.params.maxIters
@@ -413,21 +443,15 @@ export const FpmExperiment = {
             stopRunFPM();
             engine.resetReconstruction();
             store.runtime.iterCount = 0;
-            store.runtime.lossHistory = [];
-            const totalIters = store.params.maxIters;
-            for (let it = 0; it < totalIters; it++) {
-                const res = engine.runOneIteration(store.params, it);
-                store.runtime.iterCount = it + 1;
-                store.runtime.lossHistory.push(res.dataRmse);
-                store.runtime.lastAmpRmse = res.ampRmse;
-                store.runtime.lastPhaseRmse = res.phaseRmse;
-            }
             store.runtime.scannedCount = engine.leds.length;
-            syncLedMatrixDOM();
+            store.runtime.activeLedIdx = 0;
+            store.runtime.lossHistory = [];
+            store.runtime.lastAmpRmse = null;
+            store.runtime.lastPhaseRmse = null;
+            store.runtime.isRunning = true;
+            store.runtime.runPhase = 'fast';
+            syncRunButton();
             syncReadouts();
-            canvas2D.render(engine, store.runtime.metrics, store);
-            scene3D.syncGeometry();
-            windowManager.showToast(`极速完成 ${totalIters} 轮 ${store.params.algorithm.toUpperCase()} 重建`);
         }
 
         function clearReconstruction() {

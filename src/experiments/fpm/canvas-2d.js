@@ -275,12 +275,18 @@ export class FpmCanvas2DView {
             return;
         }
 
-        const maxV = Math.max(0.15, hist[0] * 1.08);
+        // 对数坐标收敛曲线 (log10 RMSE)，清晰呈现 50–150 轮后期精细收敛趋势
+        const logVals = hist.map(v => Math.log10(Math.max(1e-4, v)));
+        const maxLog = Math.max(-0.5, logVals[0] + 0.1);
+        const minLog = Math.min(-2.8, Math.min(...logVals) - 0.15);
+        const span = Math.max(0.5, maxLog - minLog);
         const n = Math.max(maxIters, hist.length);
+
         ctx.beginPath();
-        for (let i = 0; i < hist.length; i++) {
+        for (let i = 0; i < logVals.length; i++) {
             const px = 4 + (i / Math.max(1, n - 1)) * (w - 8);
-            const py = h - 4 - Math.min(1, hist[i] / maxV) * (h - 8);
+            const norm = Math.max(0, Math.min(1, (logVals[i] - minLog) / span));
+            const py = h - 4 - norm * (h - 8);
             if (i === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
         }
@@ -288,8 +294,10 @@ export class FpmCanvas2DView {
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        const lastX = 4 + ((hist.length - 1) / Math.max(1, n - 1)) * (w - 8);
-        const lastY = h - 4 - Math.min(1, hist[hist.length - 1] / maxV) * (h - 8);
+        const lastIdx = logVals.length - 1;
+        const lastX = 4 + (lastIdx / Math.max(1, n - 1)) * (w - 8);
+        const lastNorm = Math.max(0, Math.min(1, (logVals[lastIdx] - minLog) / span));
+        const lastY = h - 4 - lastNorm * (h - 8);
         ctx.fillStyle = '#30d158';
         ctx.beginPath();
         ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);

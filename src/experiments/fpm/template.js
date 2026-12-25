@@ -133,7 +133,7 @@ export function buildFpmMarkup() {
                     <div class="flex items-center gap-3 text-[11px] font-mono-num">
                         <div class="flex flex-col">
                             <span class="text-[9.5px] text-white/40">迭代轮次</span>
-                            <span id="metric-iter" class="text-white font-semibold">0 / 15</span>
+                            <span id="metric-iter" class="text-white font-semibold">0 / 50</span>
                         </div>
                         <span class="ios-bar-sep"></span>
                         <div class="flex flex-col">
@@ -147,7 +147,7 @@ export function buildFpmMarkup() {
                         </div>
                     </div>
                     <div class="flex items-center gap-2 ml-auto">
-                        <span class="text-[9.5px] text-white/40 hidden sm:inline">收敛曲线</span>
+                        <span class="text-[9.5px] text-white/40 hidden sm:inline">对数收敛 (log RMSE)</span>
                         <canvas id="canvas-loss" width="132" height="26" class="rounded-md bg-black/45 border border-white/10"></canvas>
                     </div>
                 </div>
@@ -225,9 +225,9 @@ export function buildFpmMarkup() {
                         <div class="ios-group-pad flex flex-col gap-2">
                             <div class="flex justify-between text-[12px]">
                                 <span class="text-white/80">最大迭代轮次</span>
-                                <span id="val-iters" class="font-mono-num text-[#0a84ff] font-medium">15 次</span>
+                                <span id="val-iters" class="font-mono-num text-[#0a84ff] font-medium">50 次</span>
                             </div>
-                            <input id="slider-iters" type="range" min="5" max="30" step="1" value="15" style="--slider-accent: #0a84ff;" class="ios-slider" />
+                            <input id="slider-iters" type="range" min="10" max="150" step="5" value="50" style="--slider-accent: #0a84ff;" class="ios-slider" />
                         </div>
                         <label class="ios-row cursor-pointer border-t border-white/10">
                             <span>瞳函数像差校正 (ePIE)</span>
