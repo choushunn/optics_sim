@@ -9,6 +9,7 @@
  *    - 独立落地隔振仪表桥架 + 304 不锈钢洁净推车 (700×500×780mm) + 14" 笔记本电脑 (312.6×221.2×15.5mm)
  */
 import { BENCH_METRICS, mm } from '../core/catalog.js';
+import { drawIsoLaserHazardIcon } from './textures.js';
 
 function createCleanroomFloorTexture() {
     const THREE = window.THREE;
@@ -147,41 +148,42 @@ function createMagnehelicGaugeTexture() {
 
 function createCleanroomPlacardTexture() {
     const c = document.createElement('canvas');
-    c.width = 360;
-    c.height = 240;
+    c.width = 384;
+    c.height = 256;
     const ctx = c.getContext('2d');
 
     ctx.fillStyle = '#f1f5f9';
-    ctx.fillRect(0, 0, 360, 240);
+    ctx.fillRect(0, 0, 384, 256);
 
-    // 顶栏 ISO 洁净间蓝条
+    // 顶栏 ISO 14644-1 / GB 50073 洁净室蓝条
     ctx.fillStyle = '#0284c7';
-    ctx.fillRect(0, 0, 360, 56);
+    ctx.fillRect(0, 0, 384, 54);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px -apple-system, sans-serif';
+    ctx.font = 'bold 21px -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('ISO CLASS 6 CLEANROOM', 180, 36);
+    ctx.fillText('ISO CLASS 6 · GB 50073', 192, 34);
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 16px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = 'bold 15px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('光学千级洁净实验室 · ISO 14644-1', 22, 92);
+    ctx.fillText('光学千级洁净实验室 · ISO 14644-1', 20, 84);
 
     ctx.fillStyle = '#334155';
-    ctx.font = '600 14px monospace';
+    ctx.font = '600 13.5px monospace';
     const specs = [
-        'TEMP  : 20.0 °C ± 0.5 °C',
-        'RH    : 45 % ± 5 %',
-        'PRESS : +15 Pa (POSITIVE)',
-        'LASER : CLASS 3B · 632.8 nm'
+        'TEMP  : 20.0 °C ± 0.5 °C (ISO 1)',
+        'RH    : 45 % ± 5 % RH (ESD SAFE)',
+        'PRESS : +15 Pa (ΔP ≥ +10 Pa)',
+        'AIR   : HEPA H14 · ≥ 50 ACH',
+        'LASER : CLASS 3B · GB 7247.1 (OD4+)'
     ];
     specs.forEach((line, idx) => {
-        ctx.fillText(line, 24, 128 + idx * 26);
+        ctx.fillText(line, 20, 116 + idx * 26);
     });
 
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, 356, 236);
+    ctx.strokeRect(2, 2, 380, 252);
     return new window.THREE.CanvasTexture(c);
 }
 
@@ -197,29 +199,52 @@ function createLaserInUseTexture() {
     ctx.lineWidth = 6;
     ctx.strokeRect(8, 8, 496, 128);
 
-    ctx.beginPath();
-    ctx.moveTo(64, 32);
-    ctx.lineTo(28, 108);
-    ctx.lineTo(100, 108);
-    ctx.closePath();
-    ctx.fillStyle = '#facc15';
-    ctx.fill();
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    ctx.fillStyle = '#111827';
-    ctx.font = 'bold 42px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('!', 64, 96);
+    // 标准 ISO 7010 W004 / GB 7247.1 激光辐射警示图标
+    drawIsoLaserHazardIcon(ctx, 64, 76, 82);
 
     ctx.fillStyle = '#ff5247';
-    ctx.font = 'bold 44px -apple-system, sans-serif';
+    ctx.font = 'bold 38px -apple-system, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('LASER IN USE', 124, 68);
-    ctx.fillStyle = 'rgba(255, 175, 165, 0.90)';
-    ctx.font = '600 22px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('洁净间激光互锁运行中 · 请佩戴护目镜', 124, 108);
+    ctx.fillText('LASER IN USE · 3B', 120, 64);
+    ctx.fillStyle = 'rgba(255, 175, 165, 0.92)';
+    ctx.font = '600 20px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('GB 7247.1 / IEC 60825-1 · 请佩戴 OD4+ 护目镜', 120, 108);
+
+    return new window.THREE.CanvasTexture(c);
+}
+
+function createExitSignTexture() {
+    const c = document.createElement('canvas');
+    c.width = 320;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+
+    // GB 13495.1 / ISO 7010 E001 安全绿色疏散指示灯箱
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(0, 0, 320, 128);
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, 308, 116);
+
+    // 左侧向左疏散箭头
+    ctx.fillStyle = '#ecfdf5';
+    ctx.beginPath();
+    ctx.moveTo(28, 64);
+    ctx.lineTo(66, 36);
+    ctx.lineTo(66, 52);
+    ctx.lineTo(100, 52);
+    ctx.lineTo(100, 76);
+    ctx.lineTo(66, 76);
+    ctx.lineTo(66, 92);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = 'bold 34px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('安全出口', 120, 66);
+    ctx.font = 'bold 20px -apple-system, sans-serif';
+    ctx.fillStyle = '#a7f3d0';
+    ctx.fillText('EXIT · ISO 7010', 122, 98);
 
     return new window.THREE.CanvasTexture(c);
 }
@@ -585,11 +610,11 @@ export function createLabRoomEnvironment() {
     floor.position.set(0, FLOOR_Y, roomCenterZ);
     group.add(floor);
 
-    // 2. 洁净室彩钢板模块化墙面（FrontSide 朝向室内，远距缩放自动剖切无遮挡）
+    // 2. 洁净室彩钢板模块化墙面（低反光哑光处理以抑制激光杂散光，FrontSide 朝向室内）
     const wallMat = new THREE.MeshStandardMaterial({
         color: 0x26303d,
-        roughness: 0.65,
-        metalness: 0.12,
+        roughness: 0.78,
+        metalness: 0.06,
         side: THREE.FrontSide
     });
     const ceilingMat = new THREE.MeshStandardMaterial({
@@ -840,6 +865,52 @@ export function createLabRoomEnvironment() {
     beaconFace.position.set(0, 1.32, wallBackZ + 0.059);
     group.add(beaconFace);
 
+    // 7b. 入口上方 GB 13495.1 / ISO 7010 安全出口绿色微光指示灯箱 (360 × 140 × 38 mm)
+    const exitBox = new THREE.Mesh(new THREE.BoxGeometry(mm(360), mm(140), mm(38)), darkAluMat);
+    exitBox.position.set(-2.36, ceilingY - mm(175), wallBackZ + mm(20));
+    group.add(exitBox);
+
+    const exitTex = createExitSignTexture();
+    const exitFaceMat = new THREE.MeshStandardMaterial({
+        map: exitTex,
+        emissive: 0xffffff,
+        emissiveMap: exitTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.32,
+        metalness: 0.05
+    });
+    const exitFace = new THREE.Mesh(new THREE.PlaneGeometry(mm(336), mm(120)), exitFaceMat);
+    exitFace.position.set(-2.36, ceilingY - mm(175), wallBackZ + mm(40));
+    group.add(exitFace);
+
+    // 7c. IEC 60947-5-5 / GB/T 14048.5 激光紧急互锁急停按钮盒 (E-Stop, 90×90×68 mm) + EN 207 护目镜收纳盒
+    const eStopGroup = new THREE.Group();
+    const eStopMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.48, metalness: 0.12 });
+    const eStopBtnMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.15 });
+    const eStopBox = new THREE.Mesh(new THREE.BoxGeometry(mm(90), mm(90), mm(54)), eStopMat);
+    eStopGroup.add(eStopBox);
+    const eStopCollar = new THREE.Mesh(new THREE.CylinderGeometry(mm(22), mm(24), mm(12), 20), darkAluMat);
+    eStopCollar.rotation.x = Math.PI / 2;
+    eStopCollar.position.z = mm(32);
+    eStopGroup.add(eStopCollar);
+    const eStopMushroom = new THREE.Mesh(new THREE.CylinderGeometry(mm(21), mm(17), mm(18), 24), eStopBtnMat);
+    eStopMushroom.rotation.x = Math.PI / 2;
+    eStopMushroom.position.z = mm(44);
+    eStopGroup.add(eStopMushroom);
+    eStopGroup.position.set(-1.62, FLOOR_Y + 1.32, wallBackZ + mm(28));
+    group.add(eStopGroup);
+
+    // EN 207 / ANSI Z136.1 激光安全护目镜壁挂透明收纳盒 (210 × 120 × 105 mm)
+    const goggleCase = new THREE.Mesh(
+        new THREE.BoxGeometry(mm(210), mm(120), mm(105)),
+        new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.28, roughness: 0.18, metalness: 0.05 })
+    );
+    goggleCase.position.set(-1.62, FLOOR_Y + 1.12, wallBackZ + mm(54));
+    group.add(goggleCase);
+    const goggleFrame = new THREE.Mesh(new THREE.BoxGeometry(mm(148), mm(44), mm(46)), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.38, metalness: 0.12 }));
+    goggleFrame.position.set(-1.62, FLOOR_Y + 1.09, wallBackZ + mm(56));
+    group.add(goggleFrame);
+
     // 8. 光学实验台上方独立落地不锈钢/阳极氧化仪表桥架 (完全与隔振平台机械解耦)
     const gantryHalfX = TABLE_W / 2 + 0.08; // ±0.83 m
     const gantryZ = -0.36;
@@ -975,6 +1046,7 @@ export function createLabRoomEnvironment() {
             });
             // 有源警示灯箱与仪器屏幕：暗室 0% 下自动收敛亮度，避免杂散光干扰暗适应
             beaconFaceMat.emissiveIntensity = 0.28 + d * 0.42;
+            exitFaceMat.emissiveIntensity = 0.28 + d * 0.36;
             meterScreenMat.emissiveIntensity = 0.34 + d * 0.44;
             ptLedMat.emissiveIntensity = 0.42 + d * 0.38;
             laptop.setBrightness(0.58 + d * 0.38);
@@ -991,6 +1063,7 @@ export function createLabRoomEnvironment() {
                 m.emissiveIntensity = 1.05;
             });
             beaconFaceMat.emissiveIntensity = 0.95;
+            exitFaceMat.emissiveIntensity = 0.85;
             meterScreenMat.emissiveIntensity = 0.90;
             ptLedMat.emissiveIntensity = 0.90;
             laptop.setBrightness(1.0);

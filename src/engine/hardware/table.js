@@ -15,13 +15,13 @@ export function createOpticalTable() {
     const coreH = TABLE_THICK - topH - botH;
     const { colorTex, bumpTex } = createOpticalTableTextures();
 
-    // 1. 顶层 6mm 导磁拉丝不锈钢穿孔面板（M6 × 25mm 精确孔阵）
+    // 1. 顶层 6mm 哑光低反光 430 导磁不锈钢穿孔面板（M6 × 25mm 精确孔阵，对标 ANSI Z136.1 杂散光抑制）
     const topPlateMat = new THREE.MeshStandardMaterial({
         map: colorTex,
         bumpMap: bumpTex,
         bumpScale: 0.0015,
-        metalness: 0.68,
-        roughness: 0.40
+        metalness: 0.55,
+        roughness: 0.54
     });
     const sideSteelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.72, roughness: 0.35 });
     const topPlate = new THREE.Mesh(
@@ -104,6 +104,19 @@ export function createOpticalTable() {
         foot.position.set(lx, FLOOR_Y + mm(7), lz);
         group.add(foot);
     });
+
+    // 左前气浮隔振腿气压指示表 (Ø45 mm, 0.35 MPa 气源监控)
+    const airGaugeBody = new THREE.Mesh(new THREE.CylinderGeometry(mm(22.5), mm(22.5), mm(20), 20), legBodyMat);
+    airGaugeBody.rotation.x = Math.PI / 2;
+    airGaugeBody.position.set(-legX, legTopY - mm(115), legZ + mm(46));
+    group.add(airGaugeBody);
+
+    const airGaugeFace = new THREE.Mesh(
+        new THREE.CircleGeometry(mm(19), 20),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.1 })
+    );
+    airGaugeFace.position.set(-legX, legTopY - mm(115), legZ + mm(56.5));
+    group.add(airGaugeFace);
 
     const tieY = FLOOR_Y + mm(160);
     const longBarGeo = new THREE.CylinderGeometry(mm(12), mm(12), legX * 2, 12);

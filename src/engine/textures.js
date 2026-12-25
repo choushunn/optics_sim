@@ -113,7 +113,56 @@ export function createRailScaleTexture() {
 }
 
 /**
- * Class 3B 氦氖激光安全警告贴纸纹理
+ * 绘制符合 ISO 7010 W004 / IEC 60825-1 / GB 7247.1 标准的激光辐射警告三角徽标（放射星芒 + 水平射线）
+ */
+export function drawIsoLaserHazardIcon(ctx, cx, cy, size) {
+    const h = size * 0.88;
+    const topY = cy - h * 0.56;
+    const botY = cy + h * 0.44;
+    const halfW = size * 0.52;
+
+    ctx.save();
+    // 黄色警告三角底板 + 黑色国标/ISO 边框
+    ctx.beginPath();
+    ctx.moveTo(cx, topY);
+    ctx.lineTo(cx - halfW, botY);
+    ctx.lineTo(cx + halfW, botY);
+    ctx.closePath();
+    ctx.fillStyle = '#facc15';
+    ctx.fill();
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = Math.max(2.5, size * 0.065);
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // 内部放射星芒中心（略偏左下方，右侧延伸水平激光束）
+    const sx = cx - size * 0.05;
+    const sy = cy + h * 0.14;
+    const coreR = size * 0.07;
+
+    ctx.strokeStyle = '#111827';
+    ctx.fillStyle = '#111827';
+    ctx.lineCap = 'round';
+
+    for (let i = 0; i < 12; i++) {
+        const ang = (i * Math.PI) / 6;
+        const isMainBeam = (i === 0);
+        const rLen = isMainBeam ? size * 0.34 : (i % 2 === 0 ? size * 0.19 : size * 0.13);
+        ctx.lineWidth = isMainBeam ? Math.max(2.0, size * 0.042) : Math.max(1.2, size * 0.024);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + Math.cos(ang) * rLen, sy + Math.sin(ang) * rLen);
+        ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(sx, sy, coreR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+/**
+ * Class 3B 激光安全警告贴纸纹理（对标 IEC 60825-1 / GB 7247.1-2024）
  */
 export function createLaserWarningTexture() {
     const THREE = window.THREE;
@@ -127,24 +176,16 @@ export function createLaserWarningTexture() {
     ctx.lineWidth = 6;
     ctx.strokeRect(4, 4, 248, 104);
 
-    ctx.beginPath();
-    ctx.moveTo(46, 22);
-    ctx.lineTo(18, 76);
-    ctx.lineTo(74, 76);
-    ctx.closePath();
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = '#111827';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('!', 46, 68);
+    drawIsoLaserHazardIcon(ctx, 46, 58, 62);
 
+    ctx.fillStyle = '#111827';
     ctx.textAlign = 'left';
-    ctx.font = 'bold 17px sans-serif';
-    ctx.fillText('DANGER · CLASS 3B', 88, 42);
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText('He-Ne LASER 632.8nm', 88, 66);
-    ctx.fillText('AVOID DIRECT EXPOSURE', 88, 88);
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('CLASS 3B LASER', 88, 38);
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('450-633nm CW ≤15mW', 88, 62);
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('GB 7247.1 / IEC 60825-1', 88, 86);
 
     return new THREE.CanvasTexture(c);
 }
