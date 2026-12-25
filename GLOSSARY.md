@@ -13,4 +13,6 @@
 - **能量透过率 (Transmission Ratio)**：经空间滤波器与透镜通光孔径截取后，透射光场总能量与输入频谱总能量之比。
 - **探测器 (Detector)**：位于像平面的光强采集器件，涵盖不同靶面尺寸的 C-Mount CMOS 相机及装调用陶瓷对准观察屏。
 - **光机标准件 (Optomechanical Hardware)**：按公制实验室规范（如 Ø1" SM1、Ø2" SM2、M6×25 孔阵、燕尾槽导轨）建立的可复用物理器件单元。
-- **实验插件 (Experiment)**：挂载于统一光学实验台上的独立仿真课题（如 4F 空间滤波、迈克尔逊干涉、衍射实验），拥有独立的物理计算与浮动操控界面。
+- **实验插件 (Experiment)**：挂载于统一光学实验台上的独立仿真课题（如傅里叶叠层显微、4F 空间滤波、迈克尔逊干涉、衍射实验、数字全息），拥有独立的物理计算与浮动操控界面。
+- **傅里叶叠层显微 (Fourier Ptychographic Microscopy, FPM)**：结合低 NA 物镜大视场与多角度 LED 阵列倾斜照明的计算显微技术，通过在 k 空间迭代拼接重叠子孔径合成等效大数值孔径 $\text{NA}_{\text{syn}} = \text{NA}_{\text{obj}} + \text{NA}_{\text{illu}}$，同步恢复高分辨振幅、定量相位与物镜瞳函数像差。
+- **明场 / 暗场照明 (Brightfield / Darkfield, BF/DF)**：当照明数值孔径 $\text{NA}_{\text{illu}} \le \text{NA}_{\text{obj}}$ 时零级透射光进入物镜形成明场；当 $\text{NA}_{\text{illu}} > \text{NA}_{\text{obj}}$ 时零级光被物镜孔径截断，仅高频散射衍射光进入物镜形成暗场。
