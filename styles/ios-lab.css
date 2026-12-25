@@ -1,0 +1,631 @@
+/* ============================================================================
+ * iOS Spatial Dark Glass — 通用光学实验室工作台样式系统
+ * 所有挂载在本平台上的光学实验共享这套玻璃材质、浮动窗口与原生控件语言
+ * ============================================================================ */
+
+:root {
+    color-scheme: dark;
+    --ios-bg: #05070c;
+    --ios-glass: rgba(28, 28, 30, 0.72);
+    --ios-glass-strong: rgba(24, 24, 28, 0.84);
+    --ios-fill: rgba(54, 54, 58, 0.52);
+    --ios-fill-hover: rgba(72, 72, 78, 0.68);
+    --ios-sep: rgba(255, 255, 255, 0.11);
+    --ios-border: rgba(255, 255, 255, 0.15);
+    --ios-highlight: rgba(255, 255, 255, 0.16);
+    --ios-label: #ffffff;
+    --ios-label-2: rgba(235, 235, 245, 0.68);
+    --ios-label-3: rgba(235, 235, 245, 0.42);
+    --ios-blue: #0a84ff;
+    --ios-green: #30d158;
+    --ios-orange: #ff9f0a;
+    --ios-purple: #bf5af2;
+    --ios-red: #ff453a;
+    --ios-teal: #64d2ff;
+    --ios-radius-win: 22px;
+    --ios-radius-card: 14px;
+    --ios-radius-ctrl: 10px;
+    --ios-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.lab-bright {
+    --ios-glass: rgba(34, 38, 48, 0.68);
+    --ios-glass-strong: rgba(30, 34, 44, 0.80);
+    --ios-border: rgba(255, 255, 255, 0.22);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--ios-bg);
+    color: var(--ios-label);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+}
+
+.font-mono-num {
+    font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 全屏 3D 光学实验空间 */
+#lab-stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    background: #05070c;
+}
+
+#three-container {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+}
+#three-container:active {
+    cursor: grabbing;
+}
+#three-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    outline: none;
+}
+
+/* iOS 磨砂玻璃胶囊与非模态浮动窗口 */
+.ios-pill {
+    background: var(--ios-glass);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--ios-border);
+    border-radius: 9999px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--ios-highlight);
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.ios-window {
+    position: fixed;
+    background: var(--ios-glass);
+    backdrop-filter: blur(32px) saturate(190%);
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+    border: 1px solid var(--ios-border);
+    border-radius: var(--ios-radius-win);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52), inset 0 1px 0 var(--ios-highlight);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: opacity 0.26s var(--ios-ease), transform 0.26s var(--ios-ease), width 0.28s var(--ios-ease);
+}
+
+.ios-window.is-dragging {
+    transition: none !important;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.ios-window.is-hidden {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+    pointer-events: none;
+}
+
+.ios-window.is-collapsed .ios-win-body {
+    display: none;
+}
+
+.ios-win-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: grab;
+    touch-action: none;
+    flex-shrink: 0;
+}
+.ios-win-header:active {
+    cursor: grabbing;
+}
+.ios-window.is-collapsed .ios-win-header {
+    border-bottom-color: transparent;
+}
+
+.ios-win-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ios-label);
+}
+
+.ios-win-grip {
+    width: 14px;
+    height: 14px;
+    color: var(--ios-label-3);
+    flex-shrink: 0;
+}
+
+.ios-icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--ios-label-2);
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.ios-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+.ios-icon-btn:active {
+    transform: scale(0.92);
+}
+
+.ios-win-body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 14px 14px;
+}
+
+/* 顶部与底部胶囊按钮 */
+.ios-bar-btn {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ios-label-2);
+    background: transparent;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.18s var(--ios-ease);
+    white-space: nowrap;
+}
+.ios-bar-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.10);
+}
+.ios-bar-btn.is-active {
+    color: #ffffff;
+    background: rgba(10, 132, 255, 0.28);
+    border-color: rgba(10, 132, 255, 0.48);
+}
+.ios-bar-btn:active {
+    transform: scale(0.96);
+}
+
+.ios-bar-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 0 2px;
+    flex-shrink: 0;
+}
+
+/* 全局实验室顶栏 3D 层切换芯片 */
+.ios-chip-btn {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ios-label-3);
+    background: transparent;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 0.18s var(--ios-ease);
+    white-space: nowrap;
+}
+.ios-chip-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+}
+.ios-chip-btn.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+.ios-chip-btn:active {
+    transform: scale(0.95);
+}
+
+#global-lab-dock {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+}
+
+.ios-popover {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 286px;
+    padding: 12px;
+    background: var(--ios-glass-strong);
+    backdrop-filter: blur(32px) saturate(190%);
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+    border: 1px solid var(--ios-border);
+    border-radius: 18px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.56), inset 0 1px 0 var(--ios-highlight);
+    z-index: 35;
+    transition: opacity 0.2s var(--ios-ease), transform 0.2s var(--ios-ease);
+}
+.ios-popover.is-hidden {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(0.96);
+    pointer-events: none;
+}
+
+/* iOS 分段控制器 */
+.ios-segmented {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+    padding: 3px;
+    background: rgba(118, 118, 128, 0.24);
+    border-radius: 11px;
+    border: 0.5px solid rgba(255, 255, 255, 0.06);
+}
+.ios-seg-btn {
+    height: 28px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ios-label-2);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s var(--ios-ease);
+}
+.ios-seg-btn:hover {
+    color: #ffffff;
+}
+.ios-seg-btn.is-active {
+    color: #ffffff;
+    background: rgba(99, 99, 102, 0.64);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
+    font-weight: 600;
+}
+
+/* iOS 内嵌分组卡片 */
+.ios-group {
+    background: rgba(44, 44, 48, 0.54);
+    border: 0.5px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--ios-radius-card);
+    overflow: hidden;
+}
+.ios-group-pad {
+    padding: 11px 12px;
+}
+.ios-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--ios-label);
+}
+.ios-row + .ios-row {
+    border-top: 0.5px solid rgba(255, 255, 255, 0.09);
+}
+
+.ios-section-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ios-label-3);
+    padding: 0 4px 5px;
+    letter-spacing: 0.01em;
+}
+
+/* iOS 选项磁贴 */
+.ios-tile {
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: rgba(44, 44, 48, 0.54);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s var(--ios-ease);
+    color: var(--ios-label);
+}
+.ios-tile:hover {
+    background: rgba(62, 62, 68, 0.68);
+}
+.ios-tile:active {
+    transform: scale(0.97);
+}
+.ios-tile.is-active {
+    background: rgba(10, 132, 255, 0.22);
+    border-color: rgba(10, 132, 255, 0.72);
+    box-shadow: inset 0 0 0 0.5px rgba(10, 132, 255, 0.4);
+}
+.ios-tile.is-active-green {
+    background: rgba(48, 209, 88, 0.18);
+    border-color: rgba(48, 209, 88, 0.7);
+}
+
+/* iOS 波长选择按钮 */
+.wl-btn {
+    height: 32px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ios-label-2);
+    background: rgba(44, 44, 48, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.18s var(--ios-ease);
+}
+.wl-btn:hover {
+    background: rgba(64, 64, 70, 0.72);
+    color: #ffffff;
+}
+.wl-btn.is-active {
+    color: #ffffff;
+    font-weight: 600;
+}
+.wl-btn.is-active[data-wl="red"]   { background: rgba(255, 69, 58, 0.24); border-color: rgba(255, 69, 58, 0.75); }
+.wl-btn.is-active[data-wl="green"] { background: rgba(48, 209, 88, 0.22); border-color: rgba(48, 209, 88, 0.75); }
+.wl-btn.is-active[data-wl="blue"]  { background: rgba(10, 132, 255, 0.24); border-color: rgba(10, 132, 255, 0.80); }
+.wl-btn.is-active[data-wl="gray"]  { background: rgba(235, 235, 245, 0.20); border-color: rgba(235, 235, 245, 0.65); }
+
+/* 原生质感 iOS UISlider */
+input[type="range"].ios-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--slider-accent, #0a84ff) 0%, var(--slider-accent, #0a84ff) var(--pct, 50%), rgba(120, 120, 128, 0.36) var(--pct, 50%), rgba(120, 120, 128, 0.36) 100%);
+    outline: none;
+    cursor: pointer;
+}
+input[type="range"].ios-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 0.5px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    transition: transform 0.14s var(--ios-ease);
+}
+input[type="range"].ios-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+}
+input[type="range"].ios-slider::-webkit-slider-thumb:active {
+    transform: scale(1.16);
+}
+input[type="range"].ios-slider::-moz-range-thumb {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 0.5px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+}
+
+/* 原生质感 iOS UISwitch */
+.ios-switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 25px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.ios-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+.ios-switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: rgba(120, 120, 128, 0.36);
+    transition: background 0.22s var(--ios-ease);
+}
+.ios-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.32);
+    transition: transform 0.22s var(--ios-ease);
+}
+.ios-switch input:checked + .ios-switch-track {
+    background: var(--ios-green);
+}
+.ios-switch input:checked + .ios-switch-track::after {
+    transform: translateX(17px);
+}
+
+/* iOS 下拉选择框 */
+.ios-select {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: rgba(44, 44, 48, 0.64);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(235,235,245,0.65)' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 11px;
+    padding: 8px 30px 8px 11px;
+    font-size: 12px;
+    color: #ffffff;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.ios-select:focus {
+    border-color: var(--ios-blue);
+}
+.ios-select option {
+    background: #1c1c1e;
+    color: #ffffff;
+}
+
+/* 2D 光学平面画布 */
+.plane-canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+}
+.plane-frame {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    background: #000000;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+}
+
+/* 浮动窗口标准槽位布局 */
+#win-planes {
+    bottom: 16px;
+    left: 16px;
+    width: 528px;
+    max-width: calc(100vw - 32px);
+    z-index: 20;
+}
+#win-planes.is-expanded {
+    width: min(780px, calc(100vw - 32px));
+}
+
+#win-controls {
+    top: 68px;
+    right: 16px;
+    width: 332px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 140px);
+    z-index: 21;
+}
+
+#win-bom {
+    top: 68px;
+    left: 16px;
+    width: 600px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 140px);
+    z-index: 22;
+}
+
+#win-theory {
+    top: 68px;
+    left: 16px;
+    width: 440px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 140px);
+    z-index: 23;
+}
+
+#camera-dock {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 25;
+}
+
+@media (max-width: 1220px) {
+    #global-lab-dock {
+        top: 64px;
+        max-width: calc(100vw - 24px);
+        overflow-x: auto;
+    }
+    .ios-popover {
+        top: 112px;
+    }
+    #win-controls {
+        top: 112px;
+        max-height: calc(100vh - 180px);
+    }
+    #win-bom, #win-theory {
+        top: 112px;
+        max-height: calc(100vh - 180px);
+    }
+}
+
+@media (max-width: 980px) {
+    #win-planes {
+        bottom: 66px;
+        left: 12px;
+        width: calc(100vw - 24px);
+    }
+    #win-controls {
+        top: 112px;
+        right: 12px;
+        width: min(332px, calc(100vw - 24px));
+        max-height: calc(100vh - 186px);
+    }
+    #win-bom, #win-theory {
+        top: 112px;
+        left: 12px;
+        width: calc(100vw - 24px);
+        max-height: calc(100vh - 186px);
+    }
+    #camera-dock {
+        bottom: 12px;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+    }
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.30);
+}

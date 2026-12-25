@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>光学仿真实验室</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- 通用 iOS 空间浮动工作台样式 -->
+    <link rel="stylesheet" href="./styles/ios-lab.css" />
+</head>
+<body>
+    <!-- 全屏 3D 光学实验空间 (100vw × 100vh) -->
+    <main id="lab-stage" aria-label="3D 光学仿真实验空间">
+        <div id="three-container"></div>
+
+        <!-- WebGL 异常回退提示 -->
+        <div id="webgl-fallback" class="hidden fixed inset-0 flex flex-col items-center justify-center bg-black/90 p-6 text-center z-10">
+            <div class="ios-group max-w-md p-6">
+                <div class="text-amber-400 text-sm font-semibold mb-2">3D WebGL 视图初始化受限</div>
+                <p id="webgl-fallback-msg" class="text-xs text-white/65 leading-relaxed">当前浏览器环境未启用硬件加速或 Three.js 资源加载受阻。下方浮动观测窗中的 2D 实时计算仍可正常使用。</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- 平台级共用顶部控制栏（环境 · 照明 · 3D 可视化 · 窗口操作） -->
+    <div id="global-chrome-root"></div>
+
+    <!-- 实验专属非模态 iOS 浮动窗口挂载根 -->
+    <div id="experiment-ui-root"></div>
+
+    <!-- iOS 灵动顶部 Toast 提示 -->
+    <div id="toast-box" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-2">
+        <div id="toast-text" class="ios-pill px-4 py-2 text-[12px] font-medium text-white shadow-2xl"></div>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+</body>
+</html>
