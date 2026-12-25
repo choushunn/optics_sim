@@ -97,6 +97,12 @@ export class LabShell {
 
     mount() {
         if (!this.rootEl) return;
+        const lampDots = Object.values(LAB_LIGHT_PRESETS).map(p => `
+            <button data-lamp="${p.id}" class="lamp-btn studio-lamp-dot" title="亮室：${p.label}" aria-label="${p.label}">
+                <span class="w-3 h-3 rounded-full block border border-white/30" style="background:${p.css}; box-shadow:0 0 7px ${p.css};"></span>
+            </button>
+        `).join('');
+
         const lampButtons = Object.values(LAB_LIGHT_PRESETS).map(p => `
             <button data-lamp="${p.id}" class="lamp-btn ios-tile flex items-center gap-2 !py-1.5 !px-2.5 text-[11px] font-medium">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/25" style="background:${p.css}; box-shadow:0 0 8px ${p.css};"></span>
@@ -122,21 +128,31 @@ export class LabShell {
                     </div>
                 </div>
 
-                <!-- 居中悬浮胶囊：环境 · 照明调光/色温 · 3D 可视化层 -->
-                <div id="global-lab-dock" class="studio-topbar-center ios-pill h-10 px-1.5 flex items-center gap-0.5 pointer-events-auto">
-                    <button id="btn-global-env" class="ios-bar-btn text-[#64d2ff] hover:text-white" title="切换 ISO Class 6 洁净间与开放式空间">
-                        <span id="global-env-icon" class="inline-flex items-center"></span>
-                        <span id="global-env-text">洁净间</span>
-                    </button>
-                    <div class="inline-flex items-center">
-                        <button id="btn-global-light" class="ios-bar-btn !pr-1.5 text-amber-300 hover:text-amber-200" title="一键切换暗室与亮室">
-                            <span id="global-light-icon" class="inline-flex items-center"></span>
-                            <span id="global-light-text">暗室 0%</span>
-                            <span id="global-light-dot" class="w-1.5 h-1.5 rounded-full shrink-0" style="background:#64d2ff;"></span>
+                <!-- 居中悬浮胶囊：直观分段切换 环境(洁净间/开放式) · 照明(暗室/亮室 + 零隐藏直选档位/灯色) · 3D 可视化层 -->
+                <div id="global-lab-dock" class="studio-topbar-center ios-pill h-10 px-1.5 flex items-center gap-1 pointer-events-auto">
+                    <!-- 环境直接双段切换 -->
+                    <div class="studio-inline-seg" role="group" aria-label="实验室环境">
+                        <button data-env-mode="lab" class="env-seg-btn is-active" title="ISO Class 6 光学洁净间">洁净间</button>
+                        <button data-env-mode="open" class="env-seg-btn" title="开放式无墙实验空间">开放式</button>
+                    </div>
+                    <span class="ios-bar-sep"></span>
+                    <!-- 暗室 / 亮室直接双段切换 -->
+                    <div class="studio-inline-seg" role="group" aria-label="暗室与亮室">
+                        <button data-light-mode="dark" class="light-seg-btn is-active" title="暗室激光对准模式">暗室</button>
+                        <button data-light-mode="bright" class="light-seg-btn" title="亮室实验室照明模式">亮室</button>
+                    </div>
+                    <!-- 暗室快捷档位 + 点击精细无级调光 -->
+                    <div id="inline-dark-presets" class="inline-flex items-center gap-0.5">
+                        <button data-dark-pct="0" class="dark-pct-btn is-active" title="纯暗室 0% 消光">0%</button>
+                        <button data-dark-pct="35" class="dark-pct-btn" title="微光 35% 装调">35%</button>
+                        <button data-dark-pct="75" class="dark-pct-btn" title="柔光 75% 读数">75%</button>
+                        <button id="btn-global-light-tune" class="ios-bar-btn !px-1.5 !h-7 text-white/60 hover:text-white" title="打开无级调光与色温详情" aria-expanded="false">
+                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
                         </button>
-                        <button id="btn-global-light-tune" class="ios-bar-btn !px-1.5 text-white/65 hover:text-white" title="调节暗室亮度与亮室灯光颜色" aria-expanded="false">
-                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
-                        </button>
+                    </div>
+                    <!-- 亮室 4 色标准灯光直选色点（零弹窗一键切换） -->
+                    <div id="inline-bright-dots" class="hidden items-center gap-1 pl-0.5">
+                        ${lampDots}
                     </div>
                     <span class="ios-bar-sep"></span>
                     <button data-pref="showRays" class="ios-chip-btn is-active" title="显示 / 隐藏 3D 光线或电场矢量波">
@@ -345,30 +361,32 @@ export class LabShell {
 
     sync() {
         if (!this.rootEl) return;
-        const isLab = this.stage.envMode === 'lab';
-        const envIcon = this.rootEl.querySelector('#global-env-icon');
-        const envText = this.rootEl.querySelector('#global-env-text');
-        if (envIcon) envIcon.innerHTML = isLab ? ENV_MODE_ICONS.lab : ENV_MODE_ICONS.open;
-        if (envText) envText.textContent = isLab ? '洁净间' : '开放式';
-
         const isDark = this.stage.lightMode === 'dark';
-        const preset = LAB_LIGHT_PRESETS[this.stage.brightPreset] || LAB_LIGHT_PRESETS.amber580;
         const darkPct = Math.round(this.stage.darkIntensity * 100);
 
-        const lightIcon = this.rootEl.querySelector('#global-light-icon');
-        const lightText = this.rootEl.querySelector('#global-light-text');
-        const lightDot = this.rootEl.querySelector('#global-light-dot');
-        if (lightIcon) lightIcon.innerHTML = isDark ? LIGHT_MODE_ICONS.dark : LIGHT_MODE_ICONS.bright;
-        if (lightText) lightText.textContent = isDark ? `暗室 ${darkPct}%` : preset.shortLabel;
-        if (lightDot) {
-            const dotColor = isDark ? '#64d2ff' : preset.css;
-            lightDot.style.background = dotColor;
-            lightDot.style.boxShadow = `0 0 6px ${dotColor}`;
-        }
+        // 同步环境双段切换
+        this.rootEl.querySelectorAll('.env-seg-btn').forEach(btn => {
+            btn.classList.toggle('is-active', btn.dataset.envMode === this.stage.envMode);
+        });
 
+        // 同步暗室/亮室双段切换及行内直选控件
         this.rootEl.querySelectorAll('.light-seg-btn').forEach(btn => {
             btn.classList.toggle('is-active', btn.dataset.lightMode === this.stage.lightMode);
         });
+        const inlineDark = this.rootEl.querySelector('#inline-dark-presets');
+        const inlineBright = this.rootEl.querySelector('#inline-bright-dots');
+        if (inlineDark) {
+            inlineDark.classList.toggle('hidden', !isDark);
+            inlineDark.classList.toggle('inline-flex', isDark);
+        }
+        if (inlineBright) {
+            inlineBright.classList.toggle('hidden', isDark);
+            inlineBright.classList.toggle('inline-flex', !isDark);
+        }
+        this.rootEl.querySelectorAll('.dark-pct-btn').forEach(btn => {
+            btn.classList.toggle('is-active', isDark && Math.abs(Number(btn.dataset.darkPct) - darkPct) <= 2);
+        });
+
         const darkPanel = this.rootEl.querySelector('#panel-dark-dimmer');
         const brightPanel = this.rootEl.querySelector('#panel-bright-lamps');
         if (darkPanel) {
@@ -389,7 +407,7 @@ export class LabShell {
         if (valDark) valDark.textContent = `${darkPct}%`;
 
         this.rootEl.querySelectorAll('.lamp-btn').forEach(btn => {
-            btn.classList.toggle('is-active', btn.dataset.lamp === this.stage.brightPreset);
+            btn.classList.toggle('is-active', !isDark && btn.dataset.lamp === this.stage.brightPreset);
         });
 
         this.rootEl.querySelectorAll('[data-pref]').forEach(btn => {
@@ -459,19 +477,24 @@ export class LabShell {
             return;
         }
 
-        if (e.target.closest('#btn-global-env')) {
-            const nextEnv = this.stage.envMode === 'lab' ? 'open' : 'lab';
-            this.stage.setEnvironmentMode(nextEnv);
-            this.sync();
-            this.windowManager.showToast(nextEnv === 'lab' ? 'ISO Class 6 洁净间 (6.4×5.2×3.2m)' : '开放式实验空间');
+        const envSeg = e.target.closest('[data-env-mode]');
+        if (envSeg) {
+            const nextEnv = envSeg.dataset.envMode;
+            if (nextEnv !== this.stage.envMode) {
+                this.stage.setEnvironmentMode(nextEnv);
+                this.sync();
+                this.windowManager.showToast(nextEnv === 'lab' ? 'ISO Class 6 洁净间 (6.4×5.2×3.2m)' : '开放式实验空间');
+            }
             return;
         }
 
-        if (e.target.closest('#btn-global-light')) {
-            const nextLight = this.stage.lightMode === 'dark' ? 'bright' : 'dark';
-            this.stage.setLightMode(nextLight);
+        const darkPctBtn = e.target.closest('[data-dark-pct]');
+        if (darkPctBtn) {
+            const pct = Number(darkPctBtn.dataset.darkPct);
+            this.stage.lightMode = 'dark';
+            this.stage.setDarkIntensity(pct / 100);
             this.sync();
-            if (this.onLightChange) this.onLightChange(nextLight);
+            if (this.onLightChange) this.onLightChange('dark');
             return;
         }
 
