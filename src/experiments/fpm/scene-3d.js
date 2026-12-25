@@ -756,7 +756,7 @@ export class FpmScene3D {
         if (this.ledPointLight) {
             this.ledPointLight.color.setHex(wl.hex);
             this.ledPointLight.position.set(lx, yLed + mm(18), lz);
-            this.ledPointLight.intensity = this.stage.lightMode === 'dark' ? 0.36 : 0.20;
+            this.ledPointLight.intensity = this.stage.lightMode === 'dark' ? (0.18 + this.stage.darkIntensity * 0.14) : 0.14;
         }
         this.stage.setLaserLight(wl.hex, activeLed.isBrightfield ? 0.95 : 0.45, [X_AXIS, Y_SAMPLE, Z_AXIS]);
 

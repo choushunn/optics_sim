@@ -304,23 +304,23 @@ export class LabStage {
         if (!this.scene || !this.lights.ambient) return;
 
         if (isDark) {
-            // 暗室亮度连续平滑调节：0% 极暗激光对准 -> 100% 柔光刻度读数
-            const bgR = Math.round(3 + d * 14);
-            const bgG = Math.round(5 + d * 18);
-            const bgB = Math.round(9 + d * 26);
+            // 纯暗室杂散光抑制：0% 为极暗消光激光对准工况（顶灯完全关闭、极低环境底光）-> 100% 柔光刻度读数
+            const bgR = Math.round(1 + d * 16);
+            const bgG = Math.round(2 + d * 20);
+            const bgB = Math.round(4 + d * 28);
             const bgHex = (bgR << 16) | (bgG << 8) | bgB;
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
 
-            this.lights.ambient.color.setHex(0x64748b);
-            this.lights.key.color.setHex(0xe2e8f0);
+            this.lights.ambient.color.setHex(0x475569);
+            this.lights.key.color.setHex(0xcbd5e1);
             this.lights.rim.color.setHex(0x38bdf8);
             this.lights.overhead.color.setHex(0xf8fafc);
 
-            this.lights.ambient.intensity = 0.14 + d * 1.12;
-            this.lights.key.intensity = 0.28 + d * 1.35;
-            this.lights.rim.intensity = 0.16 + d * 0.68;
-            this.lights.overhead.intensity = 0.04 + d * 0.62;
+            this.lights.ambient.intensity = 0.05 + d * 1.18;
+            this.lights.key.intensity = 0.10 + d * 1.48;
+            this.lights.rim.intensity = 0.05 + d * 0.78;
+            this.lights.overhead.intensity = d * 0.65;
         } else {
             this.scene.background.setHex(preset.bgHex);
             this.scene.fog.color.setHex(preset.bgHex);
@@ -345,7 +345,7 @@ export class LabStage {
         } else {
             this.lights.laser.position.set(0, BENCH_METRICS.Y_AXIS, 0);
         }
-        const base = this.lightMode === 'dark' ? (0.12 - this.darkIntensity * 0.05) : 0.04;
+        const base = this.lightMode === 'dark' ? (0.05 - this.darkIntensity * 0.02) : 0.03;
         this.lights.laser.intensity = base * (0.35 + 0.65 * transmissionRatio);
     }
 

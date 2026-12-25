@@ -1023,19 +1023,19 @@ export function createLabRoomEnvironment() {
         const isDark = typeof config === 'string' ? config === 'dark' : config.mode === 'dark';
         if (isDark) {
             const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
-            const wr = Math.round(16 + d * 48);
-            const wg = Math.round(20 + d * 56);
-            const wb = Math.round(28 + d * 68);
+            const wr = Math.round(6 + d * 54);
+            const wg = Math.round(8 + d * 62);
+            const wb = Math.round(12 + d * 74);
             wallMat.color.setHex((wr << 16) | (wg << 8) | wb);
 
-            const cr = Math.round(12 + d * 36);
-            const cg = Math.round(15 + d * 42);
-            const cb = Math.round(22 + d * 52);
+            const cr = Math.round(5 + d * 40);
+            const cg = Math.round(7 + d * 46);
+            const cb = Math.round(10 + d * 56);
             ceilingMat.color.setHex((cr << 16) | (cg << 8) | cb);
 
-            const fr = Math.round(38 + d * 78);
-            const fg = Math.round(44 + d * 86);
-            const fb = Math.round(54 + d * 98);
+            const fr = Math.round(14 + d * 92);
+            const fg = Math.round(17 + d * 100);
+            const fb = Math.round(22 + d * 112);
             floorMat.color.setHex((fr << 16) | (fg << 8) | fb);
 
             taskLedMat.emissive.setHex(0xf8fafc);
@@ -1044,12 +1044,12 @@ export function createLabRoomEnvironment() {
                 m.emissive.setHex(0xf1f5f9);
                 m.emissiveIntensity = d * 0.22;
             });
-            // 有源警示灯箱与仪器屏幕：暗室 0% 下自动收敛亮度，避免杂散光干扰暗适应
-            beaconFaceMat.emissiveIntensity = 0.28 + d * 0.42;
-            exitFaceMat.emissiveIntensity = 0.28 + d * 0.36;
-            meterScreenMat.emissiveIntensity = 0.34 + d * 0.44;
-            ptLedMat.emissiveIntensity = 0.42 + d * 0.38;
-            laptop.setBrightness(0.58 + d * 0.38);
+            // 纯暗室杂散光抑制：0% 下安全灯箱、仪器屏与笔记本屏幕均压低至防眩光暗夜档
+            beaconFaceMat.emissiveIntensity = 0.16 + d * 0.50;
+            exitFaceMat.emissiveIntensity = 0.14 + d * 0.45;
+            meterScreenMat.emissiveIntensity = 0.16 + d * 0.55;
+            ptLedMat.emissiveIntensity = 0.22 + d * 0.50;
+            laptop.setBrightness(0.32 + d * 0.58);
         } else {
             const p = (typeof config === 'object' && config.preset) ? config.preset : null;
             wallMat.color.setHex(p ? p.wallHex : 0xdbe4ee);

@@ -31,17 +31,17 @@ export function createLaserPowerSupply() {
     keySwitch.position.set(-mm(28), TABLE_TOP_Y + mm(20), mm(45));
     g.add(keySwitch);
 
-    // 电源指示绿灯 + 激光发射警示琥珀灯（对标 IEC 60825-1 / GB 7247.1 Class 3B 强制要求）
+    // 电源指示绿灯 + 激光发射警示琥珀灯（对标 IEC 60825-1 / GB 7247.1 Class 3B，暗室低亮防杂散光）
     const pwrLed = new THREE.Mesh(
         new THREE.SphereGeometry(mm(2.6), 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 0.75, roughness: 0.25 })
+        new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 0.38, roughness: 0.25 })
     );
     pwrLed.position.set(mm(26), TABLE_TOP_Y + mm(24), mm(44));
     g.add(pwrLed);
 
     const emissionLed = new THREE.Mesh(
         new THREE.SphereGeometry(mm(2.6), 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.85, roughness: 0.25 })
+        new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.25 })
     );
     emissionLed.position.set(mm(36), TABLE_TOP_Y + mm(24), mm(44));
     g.add(emissionLed);
