@@ -70,10 +70,7 @@ export class LabShell {
             const items = filtered.map(exp => `
                 <button data-nav-exp="${exp.id}" class="studio-nav-item ${exp.id === this.activeExpId ? 'is-active' : ''}" title="${exp.summary || exp.name}">
                     <span class="studio-nav-dot"></span>
-                    <span class="min-w-0 flex-1 text-left">
-                        <span class="block text-[12px] font-medium truncate">${exp.shortName}</span>
-                        <span class="block text-[10px] text-white/40 truncate">${exp.name}</span>
-                    </span>
+                    <span class="min-w-0 flex-1 text-left text-[12.5px] font-medium truncate">${exp.shortName}</span>
                 </button>
             `).join('');
             return `

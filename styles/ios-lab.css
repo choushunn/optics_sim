@@ -86,20 +86,14 @@ html, body {
     font-variant-numeric: tabular-nums;
 }
 
-/* 居中无遮挡 3D 光学实验视口（圆角空间视窗，随四区面板开关自动缩放） */
+/* 全屏 100vw × 100vh 3D 光学实验空间，所有 iOS 磨砂玻璃工作台面板浮动其上 */
 #lab-stage {
     position: fixed;
-    top: var(--studio-top-offset);
-    left: var(--studio-left-offset);
-    right: var(--studio-right-offset);
-    bottom: calc(var(--studio-bottom-offset) + var(--studio-bottom-space));
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
     z-index: 0;
     background: #05070c;
-    border-radius: var(--ios-radius-win);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    overflow: hidden;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-    transition: left 0.22s var(--ios-ease), right 0.22s var(--ios-ease), bottom 0.22s var(--ios-ease);
 }
 
 #three-container {
