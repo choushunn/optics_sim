@@ -27,17 +27,16 @@
     --ios-radius-ctrl: 10px;
     --ios-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* 四区停靠工作台尺寸变量（保留 iOS Spatial Dark Glass 磨砂圆角与留白质感） */
-    --studio-gap: 10px;
-    --studio-top-h: 46px;
-    --studio-status-h: 26px;
+    /* iOS 悬浮四区工作台尺寸变量（无顶部/底部贯通长条） */
+    --studio-gap: 12px;
+    --studio-top-h: 40px;
     --studio-top-offset: calc(var(--studio-top-h) + var(--studio-gap) * 2);
-    --studio-bottom-offset: calc(var(--studio-status-h) + var(--studio-gap) * 1.8);
+    --studio-bottom-offset: var(--studio-gap);
     --studio-left-w: 244px;
     --studio-left-offset: calc(var(--studio-left-w) + var(--studio-gap) * 2);
     --studio-right-w: 320px;
     --studio-right-offset: calc(var(--studio-right-w) + var(--studio-gap) * 2);
-    --studio-bottom-h: 228px;
+    --studio-bottom-h: 224px;
     --studio-bottom-space: calc(var(--studio-bottom-h) + var(--studio-gap));
 }
 
@@ -281,7 +280,7 @@ html, body {
     transform: scale(0.95);
 }
 
-/* 顶部 iOS 磨砂玻璃工作台主栏 */
+/* 顶部三段独立悬浮 iOS 胶囊容器（透明不贯通，胶囊间透出全屏 3D 场景） */
 #studio-topbar {
     position: fixed;
     top: var(--studio-gap);
@@ -292,14 +291,8 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 0 12px;
-    border-radius: 16px;
-    background: var(--ios-glass);
-    backdrop-filter: blur(28px) saturate(185%);
-    -webkit-backdrop-filter: blur(28px) saturate(185%);
-    border: 1px solid var(--ios-border);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--ios-highlight);
+    gap: 12px;
+    pointer-events: none;
 }
 .studio-topbar-left,
 .studio-topbar-center,
@@ -703,32 +696,11 @@ body.studio-left-hidden #studio-left-dock {
     color: #ffffff;
 }
 
-/* 底部 iOS 磨砂玻璃状态胶囊条 */
-#studio-statusbar {
-    position: fixed;
-    left: var(--studio-gap);
-    right: var(--studio-gap);
-    bottom: 8px;
-    height: var(--studio-status-h);
-    z-index: 40;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 12px;
-    font-size: 11px;
-    border-radius: 10px;
-    background: var(--ios-glass);
-    backdrop-filter: blur(22px) saturate(170%);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
-    border: 0.5px solid var(--ios-border);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--ios-highlight);
-}
-
-/* 视口内悬浮实验 HUD 胶囊（自动对齐 3D 视口左上角） */
+/* 视口内悬浮实验 HUD 胶囊（自动对齐左侧目录旁） */
 #experiment-ui-root > header {
-    top: calc(var(--studio-top-offset) + 12px) !important;
-    left: calc(var(--studio-left-offset) + 12px) !important;
-    max-width: calc(100vw - var(--studio-left-offset) - var(--studio-right-offset) - 24px) !important;
+    top: calc(var(--studio-top-offset) + 2px) !important;
+    left: var(--studio-left-offset) !important;
+    max-width: calc(100vw - var(--studio-left-offset) - var(--studio-right-offset)) !important;
     z-index: 22 !important;
     transition: left 0.22s var(--ios-ease);
 }

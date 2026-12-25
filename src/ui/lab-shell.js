@@ -105,25 +105,25 @@ export class LabShell {
         `).join('');
 
         this.rootEl.innerHTML = `
-            <!-- 顶部工作台工具栏 (48px 固定停靠) -->
+            <!-- 顶部三段式悬浮 iOS 磨砂玻璃胶囊（非贯通长条，中间透出全屏 3D 场景） -->
             <div id="studio-topbar" role="toolbar" aria-label="光学仿真实验室主工具栏">
-                <div class="studio-topbar-left">
-                    <button id="toggle-left-dock" class="ios-bar-btn is-active !px-2" title="折叠 / 展开左侧实验目录 (快捷键 3)">
+                <div class="studio-topbar-left ios-pill h-10 px-2 flex items-center gap-1.5 pointer-events-auto">
+                    <button id="toggle-left-dock" class="ios-bar-btn is-active !px-2" title="折叠 / 展开左侧面板 (快捷键 3)">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
                     </button>
-                    <div class="flex items-center gap-2 pl-1">
+                    <div class="flex items-center gap-2 pr-1.5">
                         <div class="w-6 h-6 rounded-[7px] bg-gradient-to-b from-[#0a84ff]/35 to-[#0a84ff]/10 border border-[#64d2ff]/30 flex items-center justify-center shrink-0">
                             <svg class="w-3.5 h-3.5 text-[#64d2ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="3"/><path d="M2 12h7M15 12h7M12 2v7M12 15v7"/>
                             </svg>
                         </div>
-                        <span class="text-[13px] font-semibold tracking-tight text-white whitespace-nowrap">OpticsLab 3D</span>
-                        <span class="hidden xl:inline text-[10.5px] text-white/40 font-mono-num">SI 1:1 光学仿真平台</span>
+                        <span class="text-[13px] font-semibold tracking-tight text-white whitespace-nowrap">OpticsLab</span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#30d158] shrink-0" title="WebGL 实时渲染就绪"></span>
                     </div>
                 </div>
 
-                <!-- 居中：环境 · 照明调光/色温 · 3D 可视化层 -->
-                <div id="global-lab-dock" class="studio-topbar-center flex items-center gap-0.5">
+                <!-- 居中悬浮胶囊：环境 · 照明调光/色温 · 3D 可视化层 -->
+                <div id="global-lab-dock" class="studio-topbar-center ios-pill h-10 px-1.5 flex items-center gap-0.5 pointer-events-auto">
                     <button id="btn-global-env" class="ios-bar-btn text-[#64d2ff] hover:text-white" title="切换 ISO Class 6 洁净间与开放式空间">
                         <span id="global-env-icon" class="inline-flex items-center"></span>
                         <span id="global-env-text">洁净间</span>
@@ -157,8 +157,8 @@ export class LabShell {
                     </button>
                 </div>
 
-                <!-- 右侧：停靠面板显隐 + BOM / 原理 / 重置 -->
-                <nav id="global-action-dock" class="studio-topbar-right flex items-center gap-0.5" aria-label="工作台面板与操作">
+                <!-- 右侧悬浮胶囊：面板显隐 + BOM / 原理 / 全屏 / 重置 -->
+                <nav id="global-action-dock" class="studio-topbar-right ios-pill h-10 px-1.5 flex items-center gap-0.5 pointer-events-auto" aria-label="工作台面板与操作">
                     <button id="toggle-win-planes" data-toggle-win="win-planes" class="ios-bar-btn is-active" title="底部观测分析面板 (快捷键 1)">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></svg>
                         <span>观测</span>
@@ -233,22 +233,6 @@ export class LabShell {
                     <button id="btn-quick-cam" class="studio-quick-btn" title="复位 3D 相机视角 (R)">复位视角</button>
                 </div>
             </aside>
-
-            <!-- 底部工作台状态栏 (26px) -->
-            <footer id="studio-statusbar" aria-label="系统运行状态">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="flex items-center gap-1.5 text-[#30d158] shrink-0">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#30d158]"></span>WebGL 实时渲染
-                    </span>
-                    <span class="text-white/20">|</span>
-                    <span id="status-active-exp" class="text-white/75 truncate">光学仿真实验室</span>
-                    <span class="text-white/20 hidden md:inline">|</span>
-                    <span class="text-white/45 hidden md:inline">1:1 SI 米制 · 1500×600mm · ISO Class 6</span>
-                </div>
-                <div class="hidden sm:flex items-center gap-2 text-white/40 font-mono-num shrink-0">
-                    <span>1 观测</span><span>·</span><span>2 控制</span><span>·</span><span>3 目录</span><span>·</span><span>F 全屏</span><span>·</span><span>R 复位</span>
-                </div>
-            </footer>
         `;
 
         // 窄屏默认折叠左侧目录，确保 3D 视口宽敞
