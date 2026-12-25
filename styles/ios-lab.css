@@ -847,6 +847,63 @@ body.studio-left-hidden #studio-left-dock {
     transition: right 0.22s var(--ios-ease), bottom 0.22s var(--ios-ease);
 }
 
+/* 沉浸全屏查看模式（隐藏四周工作台面板，100vw × 100vh 纯净查看 3D 实验台） */
+.studio-exit-fs-pill {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 50;
+    height: 36px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #ffffff;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s var(--ios-ease), background 0.16s ease;
+}
+.studio-exit-fs-pill:hover {
+    background: rgba(10, 132, 255, 0.32);
+}
+
+body.studio-immersive #studio-topbar,
+body.studio-immersive #studio-left-dock,
+body.studio-immersive #studio-statusbar,
+body.studio-immersive #win-planes,
+body.studio-immersive #win-controls,
+body.studio-immersive #lighting-popover {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+body.studio-immersive #lab-stage {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+}
+body.studio-immersive #experiment-ui-root > header {
+    top: 16px !important;
+    left: 16px !important;
+    max-width: calc(100vw - 160px) !important;
+}
+body.studio-immersive #camera-dock {
+    bottom: 16px;
+    right: 16px;
+}
+body.studio-immersive .studio-exit-fs-pill {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
 /* FPM 交互式 LED 阵列面板与操作按钮 */
 .fpm-led-board {
     position: relative;

@@ -34,11 +34,13 @@ export class LabShell {
         this.onResetCamera = onResetCamera;
 
         this._lightMenuOpen = false;
+        this._immersive = false;
         this._searchQuery = '';
         this._boundClick = e => this._onClick(e);
         this._boundInput = e => this._onInput(e);
         this._boundDocClick = e => this._onDocClick(e);
         this._boundKeyDown = e => this._onKeyDown(e);
+        this._boundFsChange = () => this._onFullscreenChange();
     }
 
     setActiveExperiment(exp) {
@@ -169,9 +171,19 @@ export class LabShell {
                     <span class="ios-bar-sep"></span>
                     <button id="toggle-win-bom" data-toggle-win="win-bom" class="ios-bar-btn" title="标准光机件清单"><span>BOM</span></button>
                     <button id="toggle-win-theory" data-toggle-win="win-theory" class="ios-bar-btn" title="物理原理"><span>原理</span></button>
+                    <button id="btn-global-fullscreen" class="ios-bar-btn text-[#64d2ff] hover:text-white" title="沉浸全屏查看 3D 实验台 (快捷键 F)">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                        <span>全屏</span>
+                    </button>
                     <button id="btn-global-reset" class="ios-bar-btn text-[#0a84ff] hover:text-white" title="重置当前实验参数"><span>重置</span></button>
                 </nav>
             </div>
+
+            <!-- 沉浸全屏模式下的极简退出胶囊（仅全屏时显现） -->
+            <button id="btn-exit-immersive" class="ios-pill studio-exit-fs-pill" title="退出全屏查看 (F / Esc)">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+                <span>退出全屏</span>
+            </button>
 
             <!-- 实验室照明弹出微调面板 -->
             <div id="lighting-popover" class="ios-popover is-hidden" role="dialog" aria-label="实验室照明调节">
@@ -226,7 +238,7 @@ export class LabShell {
                     <span class="text-white/45 hidden md:inline">1:1 SI 米制 · 1500×600mm · ISO Class 6</span>
                 </div>
                 <div class="hidden sm:flex items-center gap-2 text-white/40 font-mono-num shrink-0">
-                    <span>1 观测</span><span>·</span><span>2 控制</span><span>·</span><span>3 目录</span><span>·</span><span>R 复位</span>
+                    <span>1 观测</span><span>·</span><span>2 控制</span><span>·</span><span>3 目录</span><span>·</span><span>F 全屏</span><span>·</span><span>R 复位</span>
                 </div>
             </footer>
         `;
@@ -240,7 +252,32 @@ export class LabShell {
         this.rootEl.addEventListener('input', this._boundInput);
         document.addEventListener('pointerdown', this._boundDocClick);
         window.addEventListener('keydown', this._boundKeyDown);
+        document.addEventListener('fullscreenchange', this._boundFsChange);
         this.sync();
+    }
+
+    setImmersive(active, syncBrowserFs = true) {
+        this._immersive = Boolean(active);
+        document.body.classList.toggle('studio-immersive', this._immersive);
+        if (this._immersive) this.setLightMenuOpen(false);
+
+        const fsBtn = this.rootEl && this.rootEl.querySelector('#btn-global-fullscreen');
+        if (fsBtn) fsBtn.classList.toggle('is-active', this._immersive);
+
+        if (syncBrowserFs) {
+            if (this._immersive && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (!this._immersive && document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+    }
+
+    _onFullscreenChange() {
+        // 用户按浏览器原生 Esc 退出全屏时，同步恢复四区工作台
+        if (!document.fullscreenElement && this._immersive) {
+            this.setImmersive(false, false);
+        }
     }
 
     syncSidebar() {
@@ -430,6 +467,16 @@ export class LabShell {
             return;
         }
 
+        if (e.target.closest('#btn-global-fullscreen')) {
+            this.setImmersive(!this._immersive);
+            return;
+        }
+
+        if (e.target.closest('#btn-exit-immersive')) {
+            this.setImmersive(false);
+            return;
+        }
+
         if (e.target.closest('#btn-global-reset')) {
             this.setLightMenuOpen(false);
             if (this.onReset) this.onReset();
@@ -463,9 +510,15 @@ export class LabShell {
     _onKeyDown(e) {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
         if (e.key === 'Escape') {
+            if (this._immersive) {
+                this.setImmersive(false);
+                return;
+            }
             this.setLightMenuOpen(false);
             this.windowManager.toggle('win-theory', false);
             this.windowManager.toggle('win-bom', false);
+        } else if (e.key === 'f' || e.key === 'F') {
+            this.setImmersive(!this._immersive);
         } else if (e.key === '1') {
             this.windowManager.toggle('win-planes');
         } else if (e.key === '2') {
@@ -485,5 +538,6 @@ export class LabShell {
         }
         document.removeEventListener('pointerdown', this._boundDocClick);
         window.removeEventListener('keydown', this._boundKeyDown);
+        document.removeEventListener('fullscreenchange', this._boundFsChange);
     }
 }
