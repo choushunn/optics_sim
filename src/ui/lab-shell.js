@@ -36,6 +36,8 @@ export class LabShell {
         this._lightMenuOpen = false;
         this._immersive = false;
         this._searchQuery = '';
+        this._leftMode = 'nav'; // 'nav' | 'custom'
+        this._hasCustomLeft = false;
         this._boundClick = e => this._onClick(e);
         this._boundInput = e => this._onInput(e);
         this._boundDocClick = e => this._onDocClick(e);
@@ -207,14 +209,23 @@ export class LabShell {
                 </div>
             </div>
 
-            <!-- 左侧停靠实验导航目录 (244px, 可一键折叠) -->
+            <!-- 左侧停靠实验导航目录 (244px, 可一键折叠；沙盒模式下自动提供「器件与大纲 / 实验目录」切换) -->
             <aside id="studio-left-dock" aria-label="光学实验目录">
-                <div class="studio-dock-search">
-                    <svg class="w-3.5 h-3.5 text-white/40 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                    <input id="studio-exp-search" type="text" placeholder="搜索实验课题..." autocomplete="off" />
+                <div id="studio-left-mode-bar" class="hidden px-2.5 pt-2.5">
+                    <div class="ios-segmented">
+                        <button data-left-mode="custom" id="btn-left-mode-custom" class="left-mode-btn ios-seg-btn is-active">器件与大纲</button>
+                        <button data-left-mode="nav" id="btn-left-mode-nav" class="left-mode-btn ios-seg-btn">实验目录</button>
+                    </div>
                 </div>
-                <div id="studio-nav-list" class="studio-dock-scroll">
-                    ${this._buildSidebarGroupsHTML()}
+                <div id="studio-left-custom" class="hidden flex-1 min-h-0 flex-col overflow-hidden"></div>
+                <div id="studio-left-nav-wrap" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+                    <div class="studio-dock-search">
+                        <svg class="w-3.5 h-3.5 text-white/40 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <input id="studio-exp-search" type="text" placeholder="搜索实验课题..." autocomplete="off" />
+                    </div>
+                    <div id="studio-nav-list" class="studio-dock-scroll">
+                        ${this._buildSidebarGroupsHTML()}
+                    </div>
                 </div>
                 <div class="studio-dock-footer">
                     <button id="btn-quick-dark" class="studio-quick-btn" title="纯暗室 0% 激光对准">暗室 0%</button>
@@ -283,6 +294,50 @@ export class LabShell {
         const toggleLeft = this.rootEl && this.rootEl.querySelector('#toggle-left-dock');
         if (toggleLeft) {
             toggleLeft.classList.toggle('is-active', !document.body.classList.contains('studio-left-hidden'));
+        }
+    }
+
+    setLeftCustomPanel(config) {
+        const modeBar = this.rootEl && this.rootEl.querySelector('#studio-left-mode-bar');
+        const customEl = this.rootEl && this.rootEl.querySelector('#studio-left-custom');
+        const labelBtn = this.rootEl && this.rootEl.querySelector('#btn-left-mode-custom');
+        if (!modeBar || !customEl) return null;
+
+        if (!config) {
+            this._hasCustomLeft = false;
+            this._leftMode = 'nav';
+            customEl.innerHTML = '';
+            modeBar.classList.add('hidden');
+            this._syncLeftMode();
+            return null;
+        }
+
+        this._hasCustomLeft = true;
+        this._leftMode = 'custom';
+        if (labelBtn && config.label) labelBtn.textContent = config.label;
+        modeBar.classList.remove('hidden');
+        this._syncLeftMode();
+        // 自动展开左侧停靠栏便于操作器件库与场景树
+        if (window.innerWidth >= 980) this.toggleLeftDock(true);
+        return customEl;
+    }
+
+    _syncLeftMode() {
+        const customEl = this.rootEl && this.rootEl.querySelector('#studio-left-custom');
+        const navWrap = this.rootEl && this.rootEl.querySelector('#studio-left-nav-wrap');
+        const showCustom = this._hasCustomLeft && this._leftMode === 'custom';
+        if (customEl) {
+            customEl.classList.toggle('hidden', !showCustom);
+            customEl.classList.toggle('flex', showCustom);
+        }
+        if (navWrap) {
+            navWrap.classList.toggle('hidden', showCustom);
+            navWrap.classList.toggle('flex', !showCustom);
+        }
+        if (this.rootEl) {
+            this.rootEl.querySelectorAll('.left-mode-btn').forEach(btn => {
+                btn.classList.toggle('is-active', btn.dataset.leftMode === this._leftMode);
+            });
         }
     }
 
@@ -372,6 +427,13 @@ export class LabShell {
     _onClick(e) {
         if (e.target.closest('#toggle-left-dock')) {
             this.toggleLeftDock();
+            return;
+        }
+
+        const leftModeBtn = e.target.closest('[data-left-mode]');
+        if (leftModeBtn) {
+            this._leftMode = leftModeBtn.dataset.leftMode;
+            this._syncLeftMode();
             return;
         }
 

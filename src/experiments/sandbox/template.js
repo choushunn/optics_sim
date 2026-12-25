@@ -1,16 +1,34 @@
 /**
- * 自由光路搭建沙盒浮动 UI 模板（保持 iOS Spatial Dark Glass 统一风格）
+ * 自由光路搭建沙盒浮动 UI 模板
+ * - 左侧停靠坞（buildSandboxLeftDockMarkup）：器件库 + 场景树常驻同屏
+ * - 右侧控制坞（#win-controls）：预设 + 吸附 + 常驻属性检视器，无需反复切标签
  */
 import { SANDBOX_CATALOG } from './engine.js';
 
-export function buildSandboxMarkup() {
+export function buildSandboxLeftDockMarkup() {
     const libraryButtons = SANDBOX_CATALOG.map(item => `
-        <button data-add-type="${item.type}" class="ios-tile flex flex-col items-start gap-0.5 !p-2 text-left">
+        <button data-add-type="${item.type}" class="ios-tile flex flex-col items-start gap-0.5 !py-1.5 !px-2 text-left" title="${item.specText}">
             <span class="text-[11.5px] font-medium text-white">${item.short}</span>
-            <span class="text-[9.5px] font-mono-num text-[#64d2ff] truncate w-full">${item.vendor}</span>
+            <span class="text-[9px] font-mono-num text-[#64d2ff] truncate w-full">${item.vendor}</span>
         </button>
     `).join('');
 
+    return `
+        <div class="px-2.5 pt-2 pb-1.5 border-b border-white/10 shrink-0">
+            <div class="studio-nav-heading !px-0.5">器件库（点击添加到台面）</div>
+            <div class="grid grid-cols-2 gap-1.5">${libraryButtons}</div>
+        </div>
+        <div class="flex-1 min-h-0 flex flex-col px-2.5 pt-2 pb-2 overflow-hidden">
+            <div class="flex items-center justify-between px-0.5 pb-1.5 shrink-0">
+                <span class="studio-nav-heading !p-0">场景树 (SCENE TREE)</span>
+                <span id="tree-comp-badge" class="text-[10px] font-mono-num text-[#64d2ff]">4</span>
+            </div>
+            <div id="sandbox-scene-tree" class="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5"></div>
+        </div>
+    `;
+}
+
+export function buildSandboxMarkup() {
     return `
         <!-- 左上角：iOS 灵动状态胶囊 -->
         <header class="fixed top-4 left-4 z-30 flex items-center gap-2 max-w-[calc(100vw-32px)] pointer-events-none">
@@ -34,7 +52,7 @@ export function buildSandboxMarkup() {
             </div>
         </header>
 
-        <!-- 浮动窗口 1：三联定量分析窗（光斑剖面 · 点列图 RMS · 光程 OPL） -->
+        <!-- 底部停靠分析窗：光斑剖面 · 点列图 RMS · 光程 OPL -->
         <section id="win-planes" class="ios-window" aria-label="光路定量分析">
             <div class="ios-win-header" data-drag-handle="win-planes">
                 <div class="ios-win-title">
@@ -56,7 +74,7 @@ export function buildSandboxMarkup() {
             <div class="ios-win-body">
                 <div class="grid grid-cols-3 gap-2.5">
                     <div class="flex flex-col min-w-0">
-                        <div class="flex items-center justify-between mb-1.5 px-0.5">
+                        <div class="flex items-center justify-between mb-1 px-0.5">
                             <span class="flex items-center gap-1.5 text-[11px] font-medium text-white/90 truncate">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#30d158] shrink-0"></span>光斑剖面
                             </span>
@@ -64,11 +82,11 @@ export function buildSandboxMarkup() {
                         <div class="plane-frame">
                             <canvas id="canvas-sb-profile" width="160" height="128" class="w-full h-full block"></canvas>
                         </div>
-                        <p id="caption-profile" class="mt-1.5 text-[10px] font-mono-num text-white/55 truncate">2D Beam Profile</p>
+                        <p id="caption-profile" class="mt-1 text-[10px] font-mono-num text-white/55 truncate">2D Beam Profile</p>
                     </div>
 
                     <div class="flex flex-col min-w-0">
-                        <div class="flex items-center justify-between mb-1.5 px-0.5">
+                        <div class="flex items-center justify-between mb-1 px-0.5">
                             <span class="flex items-center gap-1.5 text-[11px] font-medium text-white/90 truncate">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#ff9f0a] shrink-0"></span>点列图
                             </span>
@@ -76,11 +94,11 @@ export function buildSandboxMarkup() {
                         <div class="plane-frame">
                             <canvas id="canvas-sb-spot" width="160" height="128" class="w-full h-full block"></canvas>
                         </div>
-                        <p id="caption-spot" class="mt-1.5 text-[10px] font-mono-num text-white/55 truncate">Spot Diagram</p>
+                        <p id="caption-spot" class="mt-1 text-[10px] font-mono-num text-white/55 truncate">Spot Diagram</p>
                     </div>
 
                     <div class="flex flex-col min-w-0">
-                        <div class="flex items-center justify-between mb-1.5 px-0.5">
+                        <div class="flex items-center justify-between mb-1 px-0.5">
                             <span class="flex items-center gap-1.5 text-[11px] font-medium text-white/90 truncate">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#0a84ff] shrink-0"></span>光程 OPL
                             </span>
@@ -88,18 +106,18 @@ export function buildSandboxMarkup() {
                         <div class="plane-frame">
                             <canvas id="canvas-sb-opl" width="160" height="128" class="w-full h-full block"></canvas>
                         </div>
-                        <p id="caption-opl" class="mt-1.5 text-[10px] font-mono-num text-white/55 truncate">Sellmeier 追迹</p>
+                        <p id="caption-opl" class="mt-1 text-[10px] font-mono-num text-white/55 truncate">Sellmeier 追迹</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 浮动窗口 2：控制台（三段式：属性检视器 / 器件库 / 场景树） -->
-        <aside id="win-controls" class="ios-window" aria-label="沙盒控制台">
+        <!-- 右侧常驻属性检视器（无需切标签，点击左侧场景树或 3D 器件即时联动） -->
+        <aside id="win-controls" class="ios-window" aria-label="属性检视器">
             <div class="ios-win-header" data-drag-handle="win-controls">
                 <div class="ios-win-title">
                     <svg class="ios-win-grip" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="1.1"/><circle cx="11" cy="5" r="1.1"/><circle cx="5" cy="11" r="1.1"/><circle cx="11" cy="11" r="1.1"/></svg>
-                    <span>光路工作台</span>
+                    <span>属性检视器 (INSPECTOR)</span>
                 </div>
                 <div class="flex items-center gap-1.5" data-no-drag>
                     <button data-collapse-win="win-controls" class="ios-icon-btn" title="收起 / 展开"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/></svg></button>
@@ -118,7 +136,7 @@ export function buildSandboxMarkup() {
 
                 <!-- M6 孔距吸附设置 -->
                 <div class="flex items-center justify-between text-[11px] px-0.5">
-                    <span class="text-white/60">台面拖拽吸附</span>
+                    <span class="text-white/60">台面吸附步长</span>
                     <div class="inline-flex gap-1">
                         <button data-snap="25" class="snap-btn ios-chip-btn is-active !h-6 !px-2 !text-[10.5px]">M6 25mm</button>
                         <button data-snap="5" class="snap-btn ios-chip-btn !h-6 !px-2 !text-[10.5px]">5mm</button>
@@ -126,23 +144,12 @@ export function buildSandboxMarkup() {
                     </div>
                 </div>
 
-                <!-- 三段切换：属性检视器 / 器件库 / 场景树 -->
-                <div class="ios-segmented">
-                    <button data-tab="inspector" class="sb-tab-btn ios-seg-btn is-active">属性</button>
-                    <button data-tab="library" class="sb-tab-btn ios-seg-btn">器件库</button>
-                    <button data-tab="tree" class="sb-tab-btn ios-seg-btn">场景树</button>
-                </div>
-
-                <!-- 面板 A：选中器件属性检视器 -->
+                <!-- 始终常驻的选中器件属性面板 -->
                 <div id="panel-inspector" class="flex flex-col gap-2.5"></div>
 
-                <!-- 面板 B：标准器件库（点击即添加到光学台） -->
-                <div id="panel-library" class="hidden flex-col gap-2">
-                    <div class="grid grid-cols-2 gap-1.5">${libraryButtons}</div>
+                <div class="text-[10px] text-white/38 font-mono-num px-1 leading-relaxed">
+                    快捷键：Q / E 旋转 · 方向键平移 · Del 删除 · 直接拖拽 3D 器件
                 </div>
-
-                <!-- 面板 C：场景大纲树 -->
-                <div id="panel-tree" class="hidden flex-col gap-1.5"></div>
             </div>
         </aside>
 

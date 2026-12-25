@@ -103,6 +103,7 @@ class OpticsLabApp {
             this.activeInstance = null;
         }
         this.stage.onUserOrbit = null;
+        this.shell.setLeftCustomPanel(null);
 
         document.title = `${exp.name} · 光学仿真实验室`;
         this.activeId = exp.id;
@@ -111,6 +112,7 @@ class OpticsLabApp {
             uiRoot: this.uiRoot,
             windowManager: this.windowManager,
             prefs: this.prefs,
+            setLeftCustomPanel: cfg => this.shell.setLeftCustomPanel(cfg),
             switchExperiment: nextId => this.mountExperiment(nextId)
         });
 

@@ -176,6 +176,22 @@ export class SandboxEngine {
         return true;
     }
 
+    duplicateComponent(id) {
+        const src = this.components.find(c => c.id === id);
+        if (!src) return null;
+        this._idCounter++;
+        const copy = {
+            ...src,
+            id: `${src.type}-${this._idCounter}`,
+            name: `${src.name.replace(/\s+\d+$/, '')} ${this._idCounter - 10}`,
+            xMm: Math.min(625, src.xMm + (this.snapMm || 25)),
+            zMm: Math.min(225, src.zMm + (this.snapMm || 25))
+        };
+        this.components.push(copy);
+        this.selectedId = copy.id;
+        return copy;
+    }
+
     getSelected() {
         return this.components.find(c => c.id === this.selectedId) || null;
     }
