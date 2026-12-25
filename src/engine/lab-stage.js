@@ -118,7 +118,7 @@ export class LabStage {
         this.renderer = null;
         this.lights = {};
         this.lightMode = 'dark';
-        this.darkIntensity = 0.35;       // 暗室环境光强 0.0（全黑对准）~ 1.0（柔光读数）
+        this.darkIntensity = 0.0;        // 暗室环境光强 0.0（全黑对准，默认最低）~ 1.0（柔光读数）
         this.brightPreset = 'amber580';  // 亮室标准实验室灯光预设（默认 580nm 黄光灯）
         this.envMode = initialEnv === 'open' ? 'open' : 'lab';
 

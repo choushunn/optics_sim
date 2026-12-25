@@ -79,9 +79,9 @@ export class LabShell {
                     <div id="panel-dark-dimmer" class="ios-group ios-group-pad flex flex-col gap-2">
                         <div class="flex justify-between text-[11.5px]">
                             <span class="text-white/80">暗室环境光强度</span>
-                            <span id="val-dark-intensity" class="font-mono-num text-[#64d2ff] font-medium">35%</span>
+                            <span id="val-dark-intensity" class="font-mono-num text-[#64d2ff] font-medium">0%</span>
                         </div>
-                        <input id="slider-dark-intensity" type="range" min="0" max="100" step="1" value="35" style="--slider-accent: #64d2ff;" class="ios-slider" />
+                        <input id="slider-dark-intensity" type="range" min="0" max="100" step="1" value="0" style="--slider-accent: #64d2ff;" class="ios-slider" />
                         <div class="flex justify-between text-[10px] text-white/40">
                             <span>极暗激光对准</span>
                             <span>柔光读数</span>

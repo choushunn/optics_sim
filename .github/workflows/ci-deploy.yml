@@ -1,0 +1,118 @@
+name: CI & Deploy GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify JS, Python & Physics Engines
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python launcher syntax
+        run: python -m py_compile start-server.py
+
+      - name: Check JavaScript syntax and relative imports
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { execFileSync } from "node:child_process";
+
+          function walk(dir) {
+            const out = [];
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) out.push(...walk(full));
+              else if (entry.name.endsWith(".js")) out.push(full);
+            }
+            return out;
+          }
+
+          const files = walk("src");
+          const importRe = /(?:import|export)\s+(?:[^"']*from\s+)?["'](\.[^"']+)["']/g;
+          let checkedImports = 0;
+
+          for (const file of files) {
+            execFileSync(process.execPath, ["--check", file], { stdio: "inherit" });
+            const code = fs.readFileSync(file, "utf8");
+            for (const match of code.matchAll(importRe)) {
+              const target = path.resolve(path.dirname(file), match[1]);
+              if (!fs.existsSync(target)) {
+                throw new Error(`Missing import target: ${match[1]} in ${file}`);
+              }
+              checkedImports++;
+            }
+          }
+          console.log(`Checked ${files.length} JS files and ${checkedImports} relative imports.`);
+          EOF
+
+      - name: Verify pure physics modules load cleanly in Node
+        run: |
+          node --input-type=module << 'EOF'
+          const modules = [
+            "./src/core/catalog.js",
+            "./src/core/fft2d.js",
+            "./src/experiments/four-f/engine.js",
+            "./src/experiments/diffraction/engine.js",
+            "./src/experiments/michelson/engine.js",
+            "./src/experiments/holography/engine.js",
+            "./src/experiments/polarization/engine.js"
+          ];
+          for (const modPath of modules) {
+            const mod = await import(modPath);
+            if (Object.keys(mod).length === 0) {
+              throw new Error(`Empty module exports: ${modPath}`);
+            }
+            console.log(`Loaded ${modPath} (${Object.keys(mod).length} exports)`);
+          }
+          EOF
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

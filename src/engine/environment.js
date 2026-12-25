@@ -494,7 +494,7 @@ export function createOpenEnvironment() {
     function setLightMode(config) {
         const isDark = typeof config === 'string' ? config === 'dark' : config.mode === 'dark';
         if (isDark) {
-            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.35) : 0.35;
+            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
             const r = Math.round(4 + d * 14);
             const g = Math.round(6 + d * 18);
             const b = Math.round(11 + d * 28);
@@ -868,7 +868,7 @@ export function createLabRoomEnvironment() {
     function setLightMode(config) {
         const isDark = typeof config === 'string' ? config === 'dark' : config.mode === 'dark';
         if (isDark) {
-            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.35) : 0.35;
+            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
             const wr = Math.round(16 + d * 48);
             const wg = Math.round(20 + d * 56);
             const wb = Math.round(28 + d * 68);
