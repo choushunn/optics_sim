@@ -534,6 +534,106 @@ input[type="range"].ios-slider::-moz-range-thumb {
 #win-planes.is-expanded {
     width: min(780px, calc(100vw - 32px));
 }
+#win-planes.fpm-planes-win {
+    width: 640px;
+}
+#win-planes.fpm-planes-win.is-expanded {
+    width: min(900px, calc(100vw - 32px));
+}
+
+/* FPM 交互式 LED 阵列面板与操作按钮 */
+.fpm-led-board {
+    position: relative;
+    background: radial-gradient(circle at center, rgba(20, 32, 26, 0.92), rgba(11, 16, 20, 0.96));
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.fpm-led-grid {
+    display: grid;
+    gap: 5px;
+    align-items: center;
+    justify-items: center;
+}
+.fpm-led-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.07);
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    padding: 0;
+}
+.fpm-led-dot:hover {
+    transform: scale(1.22);
+    border-color: rgba(255, 255, 255, 0.55);
+}
+.fpm-led-dot.is-bf {
+    border-color: rgba(100, 210, 255, 0.52);
+    background: rgba(100, 210, 255, 0.14);
+}
+.fpm-led-dot.is-visited {
+    background: rgba(48, 209, 88, 0.30);
+    border-color: rgba(48, 209, 88, 0.58);
+}
+.fpm-led-dot.is-df-visited {
+    background: rgba(255, 159, 10, 0.28);
+    border-color: rgba(255, 159, 10, 0.60);
+}
+.fpm-led-dot.is-active {
+    transform: scale(1.28);
+    border-color: #ffffff !important;
+    z-index: 2;
+}
+.fpm-cta-primary {
+    width: 100%;
+    height: 36px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #1b8eff 0%, #0a78f0 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(10, 132, 255, 0.36);
+    transition: all 0.16s var(--ios-ease);
+}
+.fpm-cta-primary:hover {
+    filter: brightness(1.08);
+}
+.fpm-cta-primary:active {
+    transform: scale(0.98);
+}
+.fpm-cta-primary.is-running {
+    background: linear-gradient(180deg, #ff9f0a 0%, #e08200 100%);
+    box-shadow: 0 4px 14px rgba(255, 159, 10, 0.35);
+}
+.fpm-sub-btn {
+    height: 30px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--ios-label-2);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.fpm-sub-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+.fpm-sub-btn:active {
+    transform: scale(0.96);
+}
 
 #win-controls {
     top: 68px;
