@@ -104,9 +104,15 @@ export function createRotaryOpticMount({ kind = 'polarizer', angleDeg = 0, showL
     statorMesh.position.y = Y_AXIS;
     group.add(statorMesh);
 
-    // 两侧 360° 刻度盘贴面
+    // 两侧 360° 刻度盘贴面（无源激光刻蚀阳极铝环，受环境光照明）
     const dialTex = createDegreeDialTexture(palette.css);
-    const dialMat = new THREE.MeshBasicMaterial({ map: dialTex, transparent: true, side: THREE.DoubleSide });
+    const dialMat = new THREE.MeshStandardMaterial({
+        map: dialTex,
+        transparent: true,
+        roughness: 0.42,
+        metalness: 0.32,
+        side: THREE.DoubleSide
+    });
     [-mm(8.9), mm(8.9)].forEach(dx => {
         const dial = new THREE.Mesh(new THREE.PlaneGeometry(outerR * 2, outerR * 2), dialMat);
         dial.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;

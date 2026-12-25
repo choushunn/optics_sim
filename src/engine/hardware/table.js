@@ -56,7 +56,11 @@ export function createOpticalTable() {
 
     const nameplate = new THREE.Mesh(
         new THREE.PlaneGeometry(mm(145), mm(36)),
-        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(badgeCanvas) })
+        new THREE.MeshStandardMaterial({
+            map: new THREE.CanvasTexture(badgeCanvas),
+            roughness: 0.38,
+            metalness: 0.42
+        })
     );
     nameplate.position.set(-TABLE_W / 2 + mm(160), TABLE_TOP_Y - topH - coreH / 2, TABLE_D / 2 - mm(1.5));
     group.add(nameplate);

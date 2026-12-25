@@ -375,6 +375,51 @@ function createLaptopKeyboardTexture() {
     return new window.THREE.CanvasTexture(c);
 }
 
+function createBenchPowerMeterTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 148;
+    const ctx = c.getContext('2d');
+
+    // 深色 OLED 仪器屏幕底色
+    ctx.fillStyle = '#050b14';
+    ctx.fillRect(0, 0, 256, 148);
+
+    // 顶部状态栏
+    ctx.fillStyle = '#0c1c30';
+    ctx.fillRect(0, 0, 256, 26);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('PM100D  CW', 10, 17);
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'right';
+    ctx.fillText('λ 632.8 nm', 246, 17);
+    ctx.textAlign = 'left';
+
+    // 主光功率数值
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 36px monospace';
+    ctx.fillText('9.84', 14, 82);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText('mW', 118, 82);
+
+    // 底部模拟光功率条形图
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(14, 102, 228, 12);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(14, 102, 168, 12);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px monospace';
+    ctx.fillText('RANGE 15 mW', 14, 134);
+    ctx.textAlign = 'right';
+    ctx.fillText('AVG 16  ZERO OK', 242, 134);
+    ctx.textAlign = 'left';
+
+    return new window.THREE.CanvasTexture(c);
+}
+
 /**
  * 构建 1:1 真实尺寸 14 英寸笔记本电脑 (MacBook Pro 14" 规格: 312.6 × 221.2 × 15.5 mm)
  */
@@ -464,7 +509,13 @@ function createLaptop14Inch() {
     lidPivot.add(screen);
 
     laptop.add(lidPivot);
-    return { group: laptop, updateDisplay: screenCtrl.render };
+    return {
+        group: laptop,
+        updateDisplay: screenCtrl.render,
+        setBrightness(level) {
+            screenMat.color.setScalar(Math.max(0.25, Math.min(1.0, level)));
+        }
+    };
 }
 
 /**
@@ -681,15 +732,21 @@ export function createLabRoomEnvironment() {
     ptHandle.position.set(mm(235), 0, mm(44));
     passGroup.add(ptHandle);
 
-    // 电子互锁绿灯 + UV 灭菌指示灯
-    const ptLed = new THREE.Mesh(new THREE.SphereGeometry(mm(6), 10, 10), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    // 电子互锁绿灯 + UV 灭菌指示灯（有源状态 LED）
+    const ptLedMat = new THREE.MeshStandardMaterial({
+        color: 0x14532d,
+        emissive: 0x22c55e,
+        emissiveIntensity: 0.42,
+        roughness: 0.25
+    });
+    const ptLed = new THREE.Mesh(new THREE.SphereGeometry(mm(6), 10, 10), ptLedMat);
     ptLed.position.set(mm(235), mm(170), mm(39));
     passGroup.add(ptLed);
 
     passGroup.position.set(-1.12, FLOOR_Y + 1.28, wallBackZ + mm(20));
     group.add(passGroup);
 
-    // Ø120mm Magnehelic 正压压差表 (+15 Pa)
+    // Ø120mm Magnehelic 正压压差表 (+15 Pa，无源机械表盘，受环境光照明)
     const gaugeBody = new THREE.Mesh(new THREE.CylinderGeometry(mm(60), mm(60), mm(38), 28), darkAluMat);
     gaugeBody.rotation.x = Math.PI / 2;
     gaugeBody.position.set(-0.60, FLOOR_Y + 1.48, wallBackZ + mm(19));
@@ -697,15 +754,23 @@ export function createLabRoomEnvironment() {
 
     const gaugeFace = new THREE.Mesh(
         new THREE.CircleGeometry(mm(54), 28),
-        new THREE.MeshBasicMaterial({ map: createMagnehelicGaugeTexture() })
+        new THREE.MeshStandardMaterial({
+            map: createMagnehelicGaugeTexture(),
+            roughness: 0.42,
+            metalness: 0.05
+        })
     );
     gaugeFace.position.set(-0.60, FLOOR_Y + 1.48, wallBackZ + mm(39));
     group.add(gaugeFace);
 
-    // ISO Class 6 洁净间参数铭牌 (420 × 280 mm)
+    // ISO Class 6 洁净间参数铭牌 (420 × 280 mm，无源印刷标牌，受环境光照明)
     const placard = new THREE.Mesh(
         new THREE.PlaneGeometry(mm(420), mm(280)),
-        new THREE.MeshBasicMaterial({ map: createCleanroomPlacardTexture() })
+        new THREE.MeshStandardMaterial({
+            map: createCleanroomPlacardTexture(),
+            roughness: 0.38,
+            metalness: 0.12
+        })
     );
     placard.position.set(0.88, FLOOR_Y + 1.54, wallBackZ + mm(8));
     group.add(placard);
@@ -754,14 +819,23 @@ export function createLabRoomEnvironment() {
         group.add(strip);
     }
 
-    // 7. 后墙「LASER IN USE」洁净间激光互锁发光警示灯箱 (460 × 130 × 55 mm)
+    // 7. 后墙「LASER IN USE」洁净间激光互锁发光警示灯箱 (460 × 130 × 55 mm，有源背光灯箱)
     const beaconBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.13, 0.055), darkAluMat);
     beaconBox.position.set(0, 1.32, wallBackZ + 0.03);
     group.add(beaconBox);
 
+    const beaconTex = createLaserInUseTexture();
+    const beaconFaceMat = new THREE.MeshStandardMaterial({
+        map: beaconTex,
+        emissive: 0xffffff,
+        emissiveMap: beaconTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.32,
+        metalness: 0.05
+    });
     const beaconFace = new THREE.Mesh(
         new THREE.PlaneGeometry(0.43, 0.11),
-        new THREE.MeshBasicMaterial({ map: createLaserInUseTexture() })
+        beaconFaceMat
     );
     beaconFace.position.set(0, 1.32, wallBackZ + 0.059);
     group.add(beaconFace);
@@ -796,14 +870,23 @@ export function createLabRoomEnvironment() {
     taskLightBar.position.set(0, shelfY - mm(22), gantryZ + 0.20);
     group.add(taskLightBar);
 
-    // 桥架上的光功率计表头 (210 × 105 × 165 mm)
+    // 桥架上的光功率计表头 (210 × 105 × 165 mm，带深色 OLED 读数屏)
     const meterBody = new THREE.Mesh(new THREE.BoxGeometry(mm(210), mm(105), mm(165)), new THREE.MeshStandardMaterial({ color: 0x161c26, metalness: 0.55, roughness: 0.38 }));
     meterBody.position.set(-0.42, shelfY + mm(67.5), gantryZ + 0.12);
     group.add(meterBody);
 
+    const meterTex = createBenchPowerMeterTexture();
+    const meterScreenMat = new THREE.MeshStandardMaterial({
+        map: meterTex,
+        emissive: 0xffffff,
+        emissiveMap: meterTex,
+        emissiveIntensity: 0.34,
+        roughness: 0.28,
+        metalness: 0.05
+    });
     const meterScreen = new THREE.Mesh(
         new THREE.PlaneGeometry(mm(100), mm(58)),
-        new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
+        meterScreenMat
     );
     meterScreen.position.set(-0.46, shelfY + mm(72), gantryZ + mm(204));
     group.add(meterScreen);
@@ -885,11 +968,16 @@ export function createLabRoomEnvironment() {
             floorMat.color.setHex((fr << 16) | (fg << 8) | fb);
 
             taskLedMat.emissive.setHex(0xf8fafc);
-            taskLedMat.emissiveIntensity = 0.01 + d * 0.24;
+            taskLedMat.emissiveIntensity = d * 0.26;
             ceilingLedMats.forEach(m => {
                 m.emissive.setHex(0xf1f5f9);
-                m.emissiveIntensity = 0.008 + d * 0.20;
+                m.emissiveIntensity = d * 0.22;
             });
+            // 有源警示灯箱与仪器屏幕：暗室 0% 下自动收敛亮度，避免杂散光干扰暗适应
+            beaconFaceMat.emissiveIntensity = 0.28 + d * 0.42;
+            meterScreenMat.emissiveIntensity = 0.34 + d * 0.44;
+            ptLedMat.emissiveIntensity = 0.42 + d * 0.38;
+            laptop.setBrightness(0.58 + d * 0.38);
         } else {
             const p = (typeof config === 'object' && config.preset) ? config.preset : null;
             wallMat.color.setHex(p ? p.wallHex : 0xdbe4ee);
@@ -902,6 +990,10 @@ export function createLabRoomEnvironment() {
                 m.emissive.setHex(ledHex);
                 m.emissiveIntensity = 1.05;
             });
+            beaconFaceMat.emissiveIntensity = 0.95;
+            meterScreenMat.emissiveIntensity = 0.90;
+            ptLedMat.emissiveIntensity = 0.90;
+            laptop.setBrightness(1.0);
         }
     }
 

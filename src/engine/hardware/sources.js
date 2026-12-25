@@ -108,7 +108,11 @@ export function createLaserSourceAssembly({ lensInch = 1, wavelengthHex = 0xff3b
 
     const warnLabel = new THREE.Mesh(
         new THREE.PlaneGeometry(mm(52), mm(22)),
-        new THREE.MeshBasicMaterial({ map: createLaserWarningTexture() })
+        new THREE.MeshStandardMaterial({
+            map: createLaserWarningTexture(),
+            roughness: 0.55,
+            metalness: 0.05
+        })
     );
     warnLabel.position.set(tubeCenterX, Y_AXIS, tubeR + mm(0.6));
     group.add(warnLabel);
