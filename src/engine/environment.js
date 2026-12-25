@@ -505,7 +505,7 @@ export function createOpenEnvironment() {
         }
     }
 
-    return { group, setLightMode, updateLaptopDisplay: laptop.updateDisplay };
+    return { group, setLightMode };
 }
 
 /**
