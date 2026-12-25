@@ -10,10 +10,11 @@
 python start-server.py
 ```
 
-脚本会自动修正 ES Modules MIME 类型、禁用缓存并在默认端口 `8000` 被占用时自动顺延端口，同时自动打开浏览器访问 `http://127.0.0.1:8000/`。如需指定端口或不自动打开浏览器，可附加参数：
+脚本会自动修正 ES Modules MIME 类型、禁用缓存并在默认端口 `8000` 被占用时自动顺延端口；默认绑定 `0.0.0.0` 允许同局域网设备访问，同时自动在终端打印本机与局域网访问地址并打开本机浏览器 `http://127.0.0.1:8000/`。如需指定端口、仅限本机访问或不自动打开浏览器，可附加参数：
 
 ```bash
 python start-server.py --port 8080 --no-browser
+python start-server.py --host 127.0.0.1
 ```
 
 ## 目录结构
@@ -63,7 +64,7 @@ OPTICS/
 
 以新增「迈克尔逊干涉仪」为例，只需 3 步：
 
-1. **按需补充硬件模型**（如有通用新元件，如分束镜 `beam-splitter.js`、反射镜 `mirrors.js`，放入 `src/engine/hardware/`，供后续马赫-曾德尔等实验共同复用）。
+1. **按需查阅真实厂商手册并补充硬件模型**：如新实验需要新增通用光机件、光学元件、光源或探测器，**必须**先从**爱特蒙特光学（Edmund Optics）**、Thorlabs、Newport、大恒光电、滨松、FLIR 等真实光电器件公司手册获取真实机械尺寸与光学特性，再放入 `src/engine/hardware/` 供跨实验复用，并在 BOM 中注明厂商料号（详见 [docs/EXPERIMENT_GUIDE.md](./docs/EXPERIMENT_GUIDE.md)）。
 2. **创建实验目录** `src/experiments/michelson/index.js`，导出符合平台协议的对象：
    ```js
    export const MichelsonExperiment = {

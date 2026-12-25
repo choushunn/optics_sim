@@ -9,14 +9,21 @@
 * **零构建架构**：纯浏览器原生 ES Modules（`index.html` + `src/**/*.js` + `styles/ios-lab.css`），**严禁引入** npm 构建链、Webpack/Vite 打包或 TypeScript 编译步骤。用户必须能够直接双击 `start-server.bat` 或运行 `python start-server.py` 立即使用。
 * **本地启动方式**：
   ```bash
-  python start-server.py          # 默认 http://127.0.0.1:8000/，自动修正 JS MIME 并防缓存
+  python start-server.py          # 默认 0.0.0.0:8000（本机与局域网均可访问），自动修正 JS MIME 并防缓存
   python start-server.py --port 8080 --no-browser
   ```
 * **物理世界 1:1 SI 米制基准**（定义于 `src/core/catalog.js`）：
   * `1.0 Three.js 世界单位 = 1.0 m = 1000 mm`，所有毫米尺寸必须经 `mm(v)` 转换。
   * 基准高程：`TABLE_TOP_Y = 0.000 m`（光学平台上表面），`FLOOR_Y = -0.900 m`（工作台高 `900 mm`），`RAIL_HEIGHT = 0.015 m`，`Y_AXIS = 0.140 m`（光轴中心高）。
   * 隔振平台尺寸：`1500 × 600 × 110 mm`（`x ∈ [-0.750, +0.750]`，`z ∈ [-0.300, +0.300]`）。**任何实验的全部台面器件在最大行程下都必须严格位于平台边界内且不穿模**。
-* **真实标准件尺寸建模**：所有光机件必须参照真实厂商手册尺寸建模（当前以 Edmund Optics TECHSPEC®、FLIR Blackfly S、Hamamatsu ORCA-Flash4.0、S120C 与 ISO Class 6 洁净间规范为基准）。
+* **真实厂商器件尺寸与物理特性溯源（硬性要求）**：
+  * 新增实验引入新光机件、光学元件、光源或探测器时，**必须**从真实光电器件厂商官网/产品手册获取真实尺寸与光学特性，严禁凭空估算或编造参数。
+  * 优先参考厂商：**爱特蒙特光学（Edmund Optics TECHSPEC®）**、Thorlabs（索雷博）、Newport（MKS）、大恒光电（Daheng Optics）、滨松（Hamamatsu）、FLIR / Teledyne 等。
+  * 必须核对并落地的参数包括：
+    1. **机械尺寸**：外径（OD）/ 长宽高、通光孔径（CA）、中心厚度/边缘厚度、安装孔距与接杆规格（M6 / Ø12.7 mm / SM1 / C-Mount）、平移台/旋转台真实行程。
+    2. **光学与光电特性**：有效焦距（EFL）/ 后焦距（BFL）、设计波长、透过率/反射率/分束比/消光比、传感器靶面与像元尺寸、激光光束直径与发散角。
+    3. **暗室光学材质真实性**：无源印刷件/刻蚀件（铭牌、警示贴纸、机械表盘、刻度环）必须使用受光材质（`MeshStandardMaterial`），严禁使用 `MeshBasicMaterial` 导致全黑暗室发白；仅真实有源背光屏与状态 LED 可带受控 `emissive` 发光。
+    4. **BOM 与代码溯源**：在 `src/engine/hardware/*` 注释及实验 `#win-bom` 清单中注明厂商名称与真实料号（如 EO `#62-717`、Thorlabs `S120C`）。
 
 ---
 
@@ -98,5 +105,5 @@ export const MyExperiment = {
    * 模板必须包含 `#exp-switcher-slot`，且不包含重复的全局按钮 ID；
    * 实现全部 5 个生命周期钩子并调用 `stage.setLaptopFeed(...)`。
 3. **纯物理单元测试**：用 Node 直接导入对应实验的 `engine.js` 验证核心物理定律与边界条件（如守恒律、解析公式对照、极端参数无 NaN）。
-4. **物理台面间隙断言**：确认所有 3D 器件在极限参数下均位于 `1500 × 600 mm` 平台范围与 `Y_AXIS = 140 mm` 光轴净空内。
+4. **物理台面间隙与厂商规格核对**：确认所有 3D 器件在极限参数下均位于 `1500 × 600 mm` 平台范围与 `Y_AXIS = 140 mm` 光轴净空内；新增器件的尺寸、光学特性与料号均已核对真实厂商（如爱特蒙特 Edmund Optics、Thorlabs 等）产品手册，且无源贴图未误用 `MeshBasicMaterial`。
 5. **更新文档**：若新增通用硬件或新实验，同步更新 `README.md` 与 `docs/EXPERIMENT_GUIDE.md`（若引入新领域术语，同步更新 `GLOSSARY.md`）。
