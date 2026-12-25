@@ -46,18 +46,22 @@ OPTICS/
     │       ├── optics.js           # EO #64-561/#64-569 固定镜座、TECHSPEC XY 平移滤波座
     │       ├── detectors.js        # FLIR IMX264 / EO CMOS / Hamamatsu ORCA-Flash4.0 / 对准靶
     │       ├── interferometry.js   # EO #49-005 分束棱镜、#85-695 俯仰镜架、70mm 交叉滚子平移台
-    │       └── polarization.js     # EO #55-010 360° 刻度旋转座、S120C 功率计、3D 电场矢量波
+    │       ├── polarization.js     # EO #55-010 360° 刻度旋转座、S120C 功率计、3D 电场矢量波
+    │       └── spectrometry.js     # Thorlabs PR01/M 测角台、SA200 F-P 腔、EO 闪耀光栅、滨松 S11639
     ├── ui/                         # 通用非模态 iOS 浮动窗口与全局顶栏框架
     │   ├── lab-shell.js            # 顶部全局共用实验室设置栏（环境/照明/光线/动画/光束/标注）与统一窗口控制
     │   ├── window-manager.js       # 拖拽、置顶、折叠、放大、视口防溢出、Toast
     │   └── controls.js             # iOS UISlider 进度填充同步、通用图标
-    └── experiments/                # 可插拔光学实验目录（物理光学 + 信息光学全套五实验）
+    └── experiments/                # 可插拔光学实验目录（物理光学 + 信息光学 + 光谱测量八大实验）
         ├── registry.js             # 实验注册表（自动渲染左上角实验切换器，支持 ?exp=<id>）
         ├── four-f/                 # 实验 1：光学 4F 空间滤波系统 (?exp=4f-spatial-filtering)
         ├── michelson/              # 实验 2：迈克尔逊干涉仪 (?exp=michelson)
         ├── polarization/           # 实验 3：偏振光学与波片调制 (?exp=polarization)
         ├── diffraction/            # 实验 4：菲涅耳—夫琅禾费自由空间衍射 (?exp=diffraction)
-        └── holography/             # 实验 5：马赫-曾德尔与离轴数字全息 (?exp=holography)
+        ├── holography/             # 实验 5：马赫-曾德尔与离轴数字全息 (?exp=holography)
+        ├── fabry-perot/            # 实验 6：法布里-珀罗多光束干涉仪 (?exp=fabry-perot)
+        ├── brewster/               # 实验 7：布儒斯特角与菲涅耳反射 (?exp=brewster)
+        └── grating/                # 实验 8：光栅光谱仪与色散测量 (?exp=grating)
 ```
 
 ## 接入新光学实验指南

@@ -68,6 +68,7 @@ src/experiments/<exp-id>/
 | `detectors.js` | `createDetectorAssembly({ canvas, detectorType, showLabels, mountMode })` | FLIR IMX264 (29×29×30mm) / ORCA-Flash4.0 (85×86×125mm) / `#58-509` 靶 | CMOS / sCMOS / 观察靶 |
 | `interferometry.js` | `createTablePostAssembly` / `createCubeBeamsplitter` / `createCompensatorPlate` / `createKinematicMirror` / `createTranslationStage70` / `createBeamSegment` | EO `#49-005` 25.4mm 分束立方、`#85-695` 俯仰镜架、70×70mm 交叉滚子平移台 | 各类干涉仪、分束光路 |
 | `polarization.js` | `createRotaryOpticMount` / `createPowerSensorAssembly` / `EFieldWaveSegment` | EO `#55-010` 360° 旋转座、S120C (Ø30.5×12.7mm) + 数字功率计、3D 电场波 | 偏振、波片、晶体光学 |
+| `spectrometry.js` | `createRotationStagePR01` / `createFabryPerotCavity` / `createOpticalFlatSample` / `createReflectiveGratingMount` / `createLinearSpectrometerDetector` | Thorlabs `PR01/M` (Ø68.6×25.3mm)、`SA200/SA210` F-P 腔、EO `#15-776`/`#37-137` 光栅 (25×25×6mm)、滨松 `S11639-01` | F-P 干涉、布儒斯特角、光栅光谱仪 |
 
 ---
 

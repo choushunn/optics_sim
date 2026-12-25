@@ -82,7 +82,10 @@ jobs:
             "./src/experiments/diffraction/engine.js",
             "./src/experiments/michelson/engine.js",
             "./src/experiments/holography/engine.js",
-            "./src/experiments/polarization/engine.js"
+            "./src/experiments/polarization/engine.js",
+            "./src/experiments/fabry-perot/engine.js",
+            "./src/experiments/brewster/engine.js",
+            "./src/experiments/grating/engine.js"
           ];
           for (const modPath of modules) {
             const mod = await import(modPath);

@@ -1,24 +1,33 @@
 /**
  * 光学实验注册表 (Experiment Registry)
- * 覆盖物理光学与信息光学五大核心实验：
+ * 覆盖物理光学、信息光学与光谱测量的八大经典核心实验：
  * 1. 4F 空间滤波    — 傅里叶光学与相干成像
  * 2. 迈克尔逊干涉   — 分振幅干涉、等倾/等厚与时间相干性
  * 3. 偏振与波片     — 马吕斯定律、波片调制、3D 电场矢量波与邦加球
  * 4. 菲涅耳衍射     — 带限角谱自由空间传播（近场菲涅耳/泊松亮斑/塔尔博特 → 远场艾里斑）
  * 5. 数字全息       — 马赫-曾德尔离轴干涉与 2D FFT 定量相位重建
+ * 6. 法布里-珀罗    — 多光束等倾干涉、艾里透射函数、精细度与钠双线高分辨
+ * 7. 布儒斯特角     — 菲涅耳 s/p 偏振反射率曲线、布儒斯特零反射与 2θi 测角追踪
+ * 8. 光栅光谱仪     — 反射式闪耀光栅方程、多波长三维色散分束与线阵 CMOS 谱线分析
  */
 import { FourFExperiment } from './four-f/index.js';
 import { MichelsonExperiment } from './michelson/index.js';
 import { PolarizationExperiment } from './polarization/index.js';
 import { DiffractionExperiment } from './diffraction/index.js';
 import { HolographyExperiment } from './holography/index.js';
+import { FabryPerotExperiment } from './fabry-perot/index.js';
+import { BrewsterExperiment } from './brewster/index.js';
+import { GratingExperiment } from './grating/index.js';
 
 export const EXPERIMENTS = [
     FourFExperiment,
     MichelsonExperiment,
     PolarizationExperiment,
     DiffractionExperiment,
-    HolographyExperiment
+    HolographyExperiment,
+    FabryPerotExperiment,
+    BrewsterExperiment,
+    GratingExperiment
 ];
 
 export function getExperimentById(id) {

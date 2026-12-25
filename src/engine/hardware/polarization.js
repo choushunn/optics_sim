@@ -7,6 +7,7 @@
 import { BENCH_METRICS, mm } from '../../core/catalog.js';
 import { createLabelSprite } from '../textures.js';
 import { createRailPostAssembly } from './mounts.js';
+import { createTablePostAssembly } from './interferometry.js';
 
 function createDegreeDialTexture(accentColor = '#38bdf8') {
     const c = document.createElement('canvas');
@@ -63,7 +64,7 @@ function createDegreeDialTexture(accentColor = '#38bdf8') {
  * Edmund Optics #55-010 风格 360° 连续旋转偏振片 / 波片镜座 (Ø25.4mm 元件，CA 22mm)
  * kind: 'polarizer' | 'qwp' | 'hwp' | 'analyzer'
  */
-export function createRotaryOpticMount({ kind = 'polarizer', angleDeg = 0, showLabels = true, labelText = '起偏器' } = {}) {
+export function createRotaryOpticMount({ kind = 'polarizer', angleDeg = 0, showLabels = true, labelText = '起偏器', mountMode = 'rail' } = {}) {
     const THREE = window.THREE;
     const { Y_AXIS } = BENCH_METRICS;
     const group = new THREE.Group();
@@ -125,11 +126,12 @@ export function createRotaryOpticMount({ kind = 'polarizer', angleDeg = 0, showL
     lockScrew.position.set(0, Y_AXIS + outerR + mm(4.2), 0);
     group.add(lockScrew);
 
-    // 底部接杆安装凸台 + 燕尾导轨滑块接杆
+    // 底部接杆安装凸台 + 导轨/桌面接杆
     const boss = new THREE.Mesh(new THREE.BoxGeometry(mm(16), mm(7), mm(22)), blackMat);
     boss.position.set(0, Y_AXIS - outerR - mm(2.8), 0);
     group.add(boss);
-    group.add(createRailPostAssembly(Y_AXIS - outerR - mm(6)));
+    const makePost = mountMode === 'table' ? createTablePostAssembly : createRailPostAssembly;
+    group.add(makePost(Y_AXIS - outerR - mm(6)));
 
     // 2. 内部 360° 旋转转子（承载 Ø25.4mm 偏振片/波片、快轴/透振轴标线与拨杆）
     const rotorGroup = new THREE.Group();
