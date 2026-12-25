@@ -22,32 +22,39 @@
     --ios-purple: #bf5af2;
     --ios-red: #ff453a;
     --ios-teal: #64d2ff;
-    --ios-radius-win: 22px;
+    --ios-radius-win: 20px;
     --ios-radius-card: 14px;
     --ios-radius-ctrl: 10px;
     --ios-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* 四区停靠工作台尺寸变量（对标 OpticSim 3D 布局） */
-    --studio-top-h: 48px;
+    /* 四区停靠工作台尺寸变量（保留 iOS Spatial Dark Glass 磨砂圆角与留白质感） */
+    --studio-gap: 10px;
+    --studio-top-h: 46px;
     --studio-status-h: 26px;
+    --studio-top-offset: calc(var(--studio-top-h) + var(--studio-gap) * 2);
+    --studio-bottom-offset: calc(var(--studio-status-h) + var(--studio-gap) * 1.8);
     --studio-left-w: 244px;
+    --studio-left-offset: calc(var(--studio-left-w) + var(--studio-gap) * 2);
     --studio-right-w: 320px;
-    --studio-bottom-h: 232px;
-    --studio-panel-bg: rgba(15, 18, 25, 0.94);
-    --studio-panel-border: rgba(255, 255, 255, 0.09);
+    --studio-right-offset: calc(var(--studio-right-w) + var(--studio-gap) * 2);
+    --studio-bottom-h: 228px;
+    --studio-bottom-space: calc(var(--studio-bottom-h) + var(--studio-gap));
 }
 
 body.studio-left-hidden {
     --studio-left-w: 0px;
+    --studio-left-offset: var(--studio-gap);
 }
 body.studio-right-hidden {
     --studio-right-w: 0px;
+    --studio-right-offset: var(--studio-gap);
 }
 body.studio-bottom-hidden {
     --studio-bottom-h: 0px;
+    --studio-bottom-space: 0px;
 }
 body.studio-bottom-expanded {
-    --studio-bottom-h: 348px;
+    --studio-bottom-h: 342px;
 }
 
 body.lab-bright {
@@ -79,16 +86,20 @@ html, body {
     font-variant-numeric: tabular-nums;
 }
 
-/* 居中无遮挡 3D 光学实验视口（随四区面板开关自动缩放） */
+/* 居中无遮挡 3D 光学实验视口（圆角空间视窗，随四区面板开关自动缩放） */
 #lab-stage {
     position: fixed;
-    top: var(--studio-top-h);
-    left: var(--studio-left-w);
-    right: var(--studio-right-w);
-    bottom: calc(var(--studio-bottom-h) + var(--studio-status-h));
+    top: var(--studio-top-offset);
+    left: var(--studio-left-offset);
+    right: var(--studio-right-offset);
+    bottom: calc(var(--studio-bottom-offset) + var(--studio-bottom-space));
     z-index: 0;
     background: #05070c;
-    transition: left 0.2s var(--ios-ease), right 0.2s var(--ios-ease), bottom 0.2s var(--ios-ease);
+    border-radius: var(--ios-radius-win);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    transition: left 0.22s var(--ios-ease), right 0.22s var(--ios-ease), bottom 0.22s var(--ios-ease);
 }
 
 #three-container {
@@ -276,12 +287,12 @@ html, body {
     transform: scale(0.95);
 }
 
-/* 顶部工作台全局栏 (48px) */
+/* 顶部 iOS 磨砂玻璃工作台主栏 */
 #studio-topbar {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: var(--studio-gap);
+    left: var(--studio-gap);
+    right: var(--studio-gap);
     height: var(--studio-top-h);
     z-index: 40;
     display: flex;
@@ -289,10 +300,12 @@ html, body {
     justify-content: space-between;
     gap: 10px;
     padding: 0 12px;
-    background: var(--studio-panel-bg);
-    backdrop-filter: blur(24px) saturate(160%);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    border-bottom: 1px solid var(--studio-panel-border);
+    border-radius: 16px;
+    background: var(--ios-glass);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--ios-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--ios-highlight);
 }
 .studio-topbar-left,
 .studio-topbar-center,
@@ -316,7 +329,7 @@ html, body {
 
 .ios-popover {
     position: fixed;
-    top: calc(var(--studio-top-h) + 6px);
+    top: var(--studio-top-offset);
     left: 50%;
     transform: translateX(-50%);
     width: 286px;
@@ -577,24 +590,28 @@ input[type="range"].ios-slider::-moz-range-thumb {
     box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
 }
 
-/* 左侧停靠实验导航目录 (244px) */
+/* 左侧停靠 iOS 磨砂玻璃实验导航目录 */
 #studio-left-dock {
     position: fixed;
-    top: var(--studio-top-h);
-    left: 0;
-    bottom: var(--studio-status-h);
+    top: var(--studio-top-offset);
+    left: var(--studio-gap);
+    bottom: var(--studio-bottom-offset);
     width: var(--studio-left-w);
     z-index: 25;
     display: flex;
     flex-direction: column;
-    background: var(--studio-panel-bg);
-    border-right: 1px solid var(--studio-panel-border);
+    border-radius: var(--ios-radius-win);
+    background: var(--ios-glass);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--ios-border);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--ios-highlight);
     overflow: hidden;
-    transition: width 0.2s var(--ios-ease), opacity 0.2s ease;
+    transition: width 0.22s var(--ios-ease), opacity 0.2s ease;
 }
 body.studio-left-hidden #studio-left-dock {
     width: 0;
-    border-right-width: 0;
+    border-width: 0;
     opacity: 0;
     pointer-events: none;
 }
@@ -603,10 +620,10 @@ body.studio-left-hidden #studio-left-dock {
     align-items: center;
     gap: 8px;
     margin: 10px 10px 6px;
-    padding: 6px 10px;
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 7px 11px;
+    border-radius: 12px;
+    background: var(--ios-fill);
+    border: 0.5px solid rgba(255, 255, 255, 0.10);
 }
 .studio-dock-search input {
     width: 100%;
@@ -617,7 +634,7 @@ body.studio-left-hidden #studio-left-dock {
     font-size: 12px;
 }
 .studio-dock-search input::placeholder {
-    color: rgba(235, 235, 245, 0.36);
+    color: var(--ios-label-3);
 }
 .studio-dock-scroll {
     flex: 1 1 auto;
@@ -628,76 +645,76 @@ body.studio-left-hidden #studio-left-dock {
     gap: 12px;
 }
 .studio-nav-heading {
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    color: rgba(235, 235, 245, 0.42);
+    letter-spacing: 0.04em;
+    color: var(--ios-label-3);
     padding: 0 6px 5px;
-    text-transform: uppercase;
 }
 .studio-nav-item {
     width: 100%;
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 7px 9px;
-    border-radius: 10px;
-    border: 1px solid transparent;
+    padding: 7px 10px;
+    border-radius: 12px;
+    border: 0.5px solid transparent;
     background: transparent;
-    color: rgba(235, 235, 245, 0.78);
+    color: var(--ios-label-2);
     cursor: pointer;
-    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 .studio-nav-item:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.08);
     color: #ffffff;
 }
 .studio-nav-item.is-active {
-    background: rgba(10, 132, 255, 0.20);
+    background: rgba(10, 132, 255, 0.24);
     border-color: rgba(10, 132, 255, 0.55);
     color: #ffffff;
+    box-shadow: 0 4px 12px rgba(10, 132, 255, 0.18);
 }
 .studio-nav-dot {
     width: 6px;
     height: 6px;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.24);
     flex-shrink: 0;
 }
 .studio-nav-item.is-active .studio-nav-dot {
-    background: #64d2ff;
-    box-shadow: 0 0 8px #64d2ff;
+    background: var(--ios-teal);
+    box-shadow: 0 0 8px var(--ios-teal);
 }
 .studio-dock-footer {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
-    padding: 8px 10px;
-    border-top: 1px solid var(--studio-panel-border);
-    background: rgba(10, 12, 18, 0.55);
+    gap: 6px;
+    padding: 9px 10px;
+    border-top: 0.5px solid var(--ios-sep);
+    background: rgba(255, 255, 255, 0.02);
 }
 .studio-quick-btn {
     padding: 5px 4px;
-    border-radius: 7px;
+    border-radius: 9px;
     font-size: 10.5px;
     font-weight: 500;
-    color: rgba(235, 235, 245, 0.78);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--ios-label-2);
+    background: var(--ios-fill);
+    border: 0.5px solid rgba(255, 255, 255, 0.10);
     cursor: pointer;
-    transition: background 0.14s ease, color 0.14s ease;
+    transition: background 0.16s ease, color 0.16s ease;
 }
 .studio-quick-btn:hover {
-    background: rgba(10, 132, 255, 0.25);
+    background: rgba(10, 132, 255, 0.28);
     color: #ffffff;
 }
 
-/* 底部系统状态栏 (26px) */
+/* 底部 iOS 磨砂玻璃状态胶囊条 */
 #studio-statusbar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--studio-gap);
+    right: var(--studio-gap);
+    bottom: 8px;
     height: var(--studio-status-h);
     z-index: 40;
     display: flex;
@@ -705,41 +722,46 @@ body.studio-left-hidden #studio-left-dock {
     justify-content: space-between;
     padding: 0 12px;
     font-size: 11px;
-    background: rgba(11, 14, 20, 0.96);
-    border-top: 1px solid var(--studio-panel-border);
+    border-radius: 10px;
+    background: var(--ios-glass);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border: 0.5px solid var(--ios-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--ios-highlight);
 }
 
 /* 视口内悬浮实验 HUD 胶囊（自动对齐 3D 视口左上角） */
 #experiment-ui-root > header {
-    top: calc(var(--studio-top-h) + 12px) !important;
-    left: calc(var(--studio-left-w) + 12px) !important;
-    max-width: calc(100vw - var(--studio-left-w) - var(--studio-right-w) - 24px) !important;
+    top: calc(var(--studio-top-offset) + 12px) !important;
+    left: calc(var(--studio-left-offset) + 12px) !important;
+    max-width: calc(100vw - var(--studio-left-offset) - var(--studio-right-offset) - 24px) !important;
     z-index: 22 !important;
-    transition: left 0.2s var(--ios-ease);
+    transition: left 0.22s var(--ios-ease);
 }
 
-/* 底部停靠式 2D 定量观测分析坞 (#win-planes) */
+/* 底部停靠式 iOS 磨砂玻璃定量观测分析坞 (#win-planes) */
 #win-planes {
     position: fixed;
     top: auto !important;
-    left: var(--studio-left-w) !important;
-    right: var(--studio-right-w) !important;
-    bottom: var(--studio-status-h) !important;
+    left: var(--studio-left-offset) !important;
+    right: var(--studio-right-offset) !important;
+    bottom: var(--studio-bottom-offset) !important;
     width: auto !important;
     max-width: none !important;
     height: var(--studio-bottom-h);
     max-height: var(--studio-bottom-h) !important;
-    border-radius: 0 !important;
-    background: var(--studio-panel-bg);
-    border: none;
-    border-top: 1px solid var(--studio-panel-border);
-    box-shadow: none;
+    border-radius: var(--ios-radius-win) !important;
+    background: var(--ios-glass);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--ios-border);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--ios-highlight);
     z-index: 20;
-    transition: left 0.2s var(--ios-ease), right 0.2s var(--ios-ease), height 0.2s var(--ios-ease);
+    transition: left 0.22s var(--ios-ease), right 0.22s var(--ios-ease), height 0.22s var(--ios-ease);
 }
 #win-planes .ios-win-header {
-    height: 32px;
-    padding: 0 12px;
+    height: 34px;
+    padding: 0 14px;
     cursor: default;
 }
 #win-planes .ios-win-grip {
@@ -752,37 +774,38 @@ body.studio-left-hidden #studio-left-dock {
 }
 #win-planes .plane-frame {
     aspect-ratio: 1 / 1;
-    height: calc(var(--studio-bottom-h) - 84px);
+    height: calc(var(--studio-bottom-h) - 86px);
     width: auto;
     max-width: 100%;
     margin: 0 auto;
-    border-radius: 9px;
+    border-radius: 11px;
 }
 #win-planes.is-hidden {
     display: none !important;
 }
 
-/* 右侧停靠式属性检视与控制坞 (#win-controls) */
+/* 右侧停靠式 iOS 磨砂玻璃控制与检视坞 (#win-controls) */
 #win-controls {
     position: fixed;
-    top: var(--studio-top-h) !important;
-    right: 0 !important;
+    top: var(--studio-top-offset) !important;
+    right: var(--studio-gap) !important;
     left: auto !important;
-    bottom: var(--studio-status-h) !important;
+    bottom: var(--studio-bottom-offset) !important;
     width: var(--studio-right-w) !important;
     max-width: var(--studio-right-w) !important;
     max-height: none !important;
     height: auto !important;
-    border-radius: 0 !important;
-    background: var(--studio-panel-bg);
-    border: none;
-    border-left: 1px solid var(--studio-panel-border);
-    box-shadow: none;
+    border-radius: var(--ios-radius-win) !important;
+    background: var(--ios-glass);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--ios-border);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--ios-highlight);
     z-index: 21;
 }
 #win-controls .ios-win-header {
-    height: 36px;
-    padding: 0 12px;
+    height: 38px;
+    padding: 0 14px;
     cursor: default;
 }
 #win-controls .ios-win-grip {
@@ -796,32 +819,32 @@ body.studio-left-hidden #studio-left-dock {
     display: none !important;
 }
 
-/* 非模态浮动弹窗（BOM 与原理，保持可拖拽且不遮挡全屏） */
+/* 非模态浮动弹窗（BOM 与原理，保持 iOS 磨砂玻璃且可自由拖拽） */
 #win-bom {
-    top: calc(var(--studio-top-h) + 18px);
-    left: calc(var(--studio-left-w) + 18px);
+    top: calc(var(--studio-top-offset) + 14px);
+    left: calc(var(--studio-left-offset) + 14px);
     width: 600px;
-    max-width: calc(100vw - var(--studio-left-w) - var(--studio-right-w) - 36px);
-    max-height: calc(100vh - var(--studio-top-h) - var(--studio-status-h) - 40px);
+    max-width: calc(100vw - var(--studio-left-offset) - var(--studio-right-offset) - 28px);
+    max-height: calc(100vh - var(--studio-top-offset) - var(--studio-bottom-offset) - 28px);
     z-index: 32;
 }
 
 #win-theory {
-    top: calc(var(--studio-top-h) + 18px);
-    left: calc(var(--studio-left-w) + 18px);
+    top: calc(var(--studio-top-offset) + 14px);
+    left: calc(var(--studio-left-offset) + 14px);
     width: 440px;
-    max-width: calc(100vw - var(--studio-left-w) - var(--studio-right-w) - 36px);
-    max-height: calc(100vh - var(--studio-top-h) - var(--studio-status-h) - 40px);
+    max-width: calc(100vw - var(--studio-left-offset) - var(--studio-right-offset) - 28px);
+    max-height: calc(100vh - var(--studio-top-offset) - var(--studio-bottom-offset) - 28px);
     z-index: 33;
 }
 
 /* 相机视角胶囊坞（自动停靠在 3D 视口右下角） */
 #camera-dock {
     position: fixed;
-    bottom: calc(var(--studio-bottom-h) + var(--studio-status-h) + 12px);
-    right: calc(var(--studio-right-w) + 12px);
+    bottom: calc(var(--studio-bottom-offset) + var(--studio-bottom-space) + 12px);
+    right: calc(var(--studio-right-offset) + 12px);
     z-index: 24;
-    transition: right 0.2s var(--ios-ease), bottom 0.2s var(--ios-ease);
+    transition: right 0.22s var(--ios-ease), bottom 0.22s var(--ios-ease);
 }
 
 /* FPM 交互式 LED 阵列面板与操作按钮 */
