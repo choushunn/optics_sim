@@ -103,13 +103,6 @@ export class LabShell {
             </button>
         `).join('');
 
-        const lampButtons = Object.values(LAB_LIGHT_PRESETS).map(p => `
-            <button data-lamp="${p.id}" class="lamp-btn ios-tile flex items-center gap-2 !py-1.5 !px-2.5 text-[11px] font-medium">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/25" style="background:${p.css}; box-shadow:0 0 8px ${p.css};"></span>
-                <span class="truncate">${p.label}</span>
-            </button>
-        `).join('');
-
         this.rootEl.innerHTML = `
             <!-- 顶部三段式悬浮 iOS 磨砂玻璃胶囊（非贯通长条，中间透出全屏 3D 场景） -->
             <div id="studio-topbar" role="toolbar" aria-label="光学仿真实验室主工具栏">
@@ -200,27 +193,17 @@ export class LabShell {
                 <span>退出全屏</span>
             </button>
 
-            <!-- 实验室照明弹出微调面板 -->
-            <div id="lighting-popover" class="ios-popover is-hidden" role="dialog" aria-label="实验室照明调节">
-                <div class="flex flex-col gap-3">
-                    <div class="ios-segmented">
-                        <button data-light-mode="dark" class="light-seg-btn ios-seg-btn is-active">暗室模式</button>
-                        <button data-light-mode="bright" class="light-seg-btn ios-seg-btn">亮室模式</button>
+            <!-- 暗室无级微调弹出滑块（仅保留无级调光，消除与顶栏重复的模式/灯色切换） -->
+            <div id="lighting-popover" class="ios-popover is-hidden" role="dialog" aria-label="暗室无级调光">
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between text-[11.5px]">
+                        <span class="text-white/85 font-medium">暗室环境光强度</span>
+                        <span id="val-dark-intensity" class="font-mono-num text-[#64d2ff] font-medium">0%</span>
                     </div>
-                    <div id="panel-dark-dimmer" class="ios-group ios-group-pad flex flex-col gap-2">
-                        <div class="flex justify-between text-[11.5px]">
-                            <span class="text-white/80">暗室环境光强度</span>
-                            <span id="val-dark-intensity" class="font-mono-num text-[#64d2ff] font-medium">0%</span>
-                        </div>
-                        <input id="slider-dark-intensity" type="range" min="0" max="100" step="1" value="0" style="--slider-accent: #64d2ff;" class="ios-slider" />
-                        <div class="flex justify-between text-[10px] text-white/40">
-                            <span>纯暗室消光</span>
-                            <span>柔光读数</span>
-                        </div>
-                    </div>
-                    <div id="panel-bright-lamps" class="hidden flex-col gap-2">
-                        <div class="ios-section-label !pb-0">常用光学实验室灯光</div>
-                        <div class="grid grid-cols-2 gap-1.5">${lampButtons}</div>
+                    <input id="slider-dark-intensity" type="range" min="0" max="100" step="1" value="0" style="--slider-accent: #64d2ff;" class="ios-slider" />
+                    <div class="flex justify-between text-[10px] text-white/40">
+                        <span>纯暗室消光</span>
+                        <span>柔光读数</span>
                     </div>
                 </div>
             </div>
@@ -387,15 +370,8 @@ export class LabShell {
             btn.classList.toggle('is-active', isDark && Math.abs(Number(btn.dataset.darkPct) - darkPct) <= 2);
         });
 
-        const darkPanel = this.rootEl.querySelector('#panel-dark-dimmer');
-        const brightPanel = this.rootEl.querySelector('#panel-bright-lamps');
-        if (darkPanel) {
-            darkPanel.classList.toggle('hidden', !isDark);
-            darkPanel.classList.toggle('flex', isDark);
-        }
-        if (brightPanel) {
-            brightPanel.classList.toggle('hidden', isDark);
-            brightPanel.classList.toggle('flex', !isDark);
+        if (!isDark && this._lightMenuOpen) {
+            this.setLightMenuOpen(false);
         }
 
         const slider = this.rootEl.querySelector('#slider-dark-intensity');
