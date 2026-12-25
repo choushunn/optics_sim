@@ -119,7 +119,7 @@ export class LabStage {
         this.lights = {};
         this.lightMode = 'dark';
         this.darkIntensity = 0.35;       // 暗室环境光强 0.0（全黑对准）~ 1.0（柔光读数）
-        this.brightPreset = 'clean6500'; // 亮室标准实验室灯光预设
+        this.brightPreset = 'amber580';  // 亮室标准实验室灯光预设（默认 580nm 黄光灯）
         this.envMode = initialEnv === 'open' ? 'open' : 'lab';
 
         this.openEnv = null;
@@ -293,7 +293,7 @@ export class LabStage {
     applyLighting() {
         const isDark = this.lightMode === 'dark';
         const d = this.darkIntensity;
-        const preset = LAB_LIGHT_PRESETS[this.brightPreset] || LAB_LIGHT_PRESETS.clean6500;
+        const preset = LAB_LIGHT_PRESETS[this.brightPreset] || LAB_LIGHT_PRESETS.amber580;
         document.body.classList.toggle('lab-bright', !isDark);
 
         const envConfig = { mode: this.lightMode, darkIntensity: d, preset };

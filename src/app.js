@@ -63,7 +63,7 @@ class OpticsLabApp {
                 this.prefs.showBeamGlow = true;
                 this.prefs.showLabels = true;
                 this.stage.darkIntensity = 0.35;
-                this.stage.brightPreset = 'clean6500';
+                this.stage.brightPreset = 'amber580';
                 this.stage.setLightMode('dark');
                 this.shell.sync();
                 if (this.activeInstance && typeof this.activeInstance.reset === 'function') {

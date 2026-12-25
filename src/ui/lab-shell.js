@@ -141,7 +141,7 @@ export class LabShell {
         if (envText) envText.textContent = isLab ? '洁净间' : '开放式';
 
         const isDark = this.stage.lightMode === 'dark';
-        const preset = LAB_LIGHT_PRESETS[this.stage.brightPreset] || LAB_LIGHT_PRESETS.clean6500;
+        const preset = LAB_LIGHT_PRESETS[this.stage.brightPreset] || LAB_LIGHT_PRESETS.amber580;
         const darkPct = Math.round(this.stage.darkIntensity * 100);
 
         const lightIcon = this.rootEl.querySelector('#global-light-icon');
