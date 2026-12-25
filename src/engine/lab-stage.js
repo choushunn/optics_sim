@@ -201,8 +201,9 @@ export class LabStage {
             this.lights.overhead.position.set(0, 1.85, 0.2);
             this.scene.add(this.lights.overhead);
 
-            this.lights.laser = new THREE.PointLight(0xff3b30, 1.0, 1.2);
-            this.lights.laser.position.set(0, BENCH_METRICS.Y_AXIS + 0.04, 0.08);
+            // 极微弱的短距光轴散射补光（真实毫瓦级准直激光不会在远处不锈钢台面形成红灯泡镜面反光）
+            this.lights.laser = new THREE.PointLight(0xff3b30, 0.08, 0.45, 2);
+            this.lights.laser.position.set(0, BENCH_METRICS.Y_AXIS, 0);
             this.scene.add(this.lights.laser);
 
             // 双环境方案预构建（零重建瞬切）
@@ -336,10 +337,15 @@ export class LabStage {
         }
     }
 
-    setLaserLight(colorHex, transmissionRatio = 1.0) {
+    setLaserLight(colorHex, transmissionRatio = 1.0, position = null) {
         if (!this.lights.laser) return;
         this.lights.laser.color.setHex(colorHex);
-        const base = this.lightMode === 'dark' ? (1.45 - this.darkIntensity * 0.55) : 0.45;
+        if (Array.isArray(position) && position.length === 3) {
+            this.lights.laser.position.set(position[0], position[1], position[2]);
+        } else {
+            this.lights.laser.position.set(0, BENCH_METRICS.Y_AXIS, 0);
+        }
+        const base = this.lightMode === 'dark' ? (0.12 - this.darkIntensity * 0.05) : 0.04;
         this.lights.laser.intensity = base * (0.35 + 0.65 * transmissionRatio);
     }
 
