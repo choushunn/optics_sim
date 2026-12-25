@@ -152,17 +152,28 @@ export function createRotaryOpticMount({ kind = 'polarizer', angleDeg = 0, showL
     opticDisk.rotation.z = Math.PI / 2;
     rotorGroup.add(opticDisk);
 
-    // 亮色透振轴 / 快轴标识线（在 0° 时沿竖直 Y 轴，绕 X 轴旋转）
-    const axisBar = new THREE.Mesh(new THREE.BoxGeometry(mm(4.6), caR * 2.1, mm(1.2)), accentMat);
-    rotorGroup.add(axisBar);
+    // 亮色透振轴 / 快轴双向刻度标线（位于通光孔径外缘，不遮挡中心激光束，0° 沿竖直 Y 轴）
+    [-1, 1].forEach(dir => {
+        const tick = new THREE.Mesh(new THREE.BoxGeometry(mm(4.2), mm(5.2), mm(1.6)), accentMat);
+        tick.position.set(0, dir * (caR + mm(1.4)), 0);
+        rotorGroup.add(tick);
+    });
 
-    // 旋转调节拨杆（#55-010 标志性径向拨杆）
-    const leverStem = new THREE.Mesh(new THREE.CylinderGeometry(mm(1.8), mm(1.8), mm(15), 12), steelMat);
-    leverStem.position.set(0, outerR + mm(4), 0);
+    // 偏置 L 型旋转调节拨杆（从内转子前表面轴向伸出，360° 旋转全程避开定子、顶部锁紧螺钉与底部接杆）
+    const rotorAttachR = innerR - mm(2.6);
+    const leverX = mm(12.4);
+    const leverStandoff = new THREE.Mesh(new THREE.CylinderGeometry(mm(1.8), mm(1.8), mm(10.6), 12), steelMat);
+    leverStandoff.rotation.z = Math.PI / 2;
+    leverStandoff.position.set(mm(7.1), rotorAttachR, 0);
+    rotorGroup.add(leverStandoff);
+
+    const leverLen = mm(16.5);
+    const leverStem = new THREE.Mesh(new THREE.CylinderGeometry(mm(1.6), mm(1.6), leverLen, 12), steelMat);
+    leverStem.position.set(leverX, rotorAttachR + leverLen / 2, 0);
     rotorGroup.add(leverStem);
 
-    const leverKnob = new THREE.Mesh(new THREE.SphereGeometry(mm(3.4), 14, 14), accentMat);
-    leverKnob.position.set(0, outerR + mm(11.5), 0);
+    const leverKnob = new THREE.Mesh(new THREE.SphereGeometry(mm(3.0), 14, 14), accentMat);
+    leverKnob.position.set(leverX, rotorAttachR + leverLen + mm(1.6), 0);
     rotorGroup.add(leverKnob);
 
     group.add(rotorGroup);
@@ -237,7 +248,14 @@ export function createPowerSensorAssembly({ showLabels = true, labelText = '功�
 
     const lcdMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(mm(112), mm(56)),
-        new THREE.MeshBasicMaterial({ map: lcdTex })
+        new THREE.MeshStandardMaterial({
+            map: lcdTex,
+            emissive: 0xffffff,
+            emissiveMap: lcdTex,
+            emissiveIntensity: 0.72,
+            roughness: 0.30,
+            metalness: 0.05
+        })
     );
     lcdMesh.rotation.x = -Math.PI / 2;
     lcdMesh.position.set(0, TABLE_TOP_Y + mm(32.5), -mm(4));

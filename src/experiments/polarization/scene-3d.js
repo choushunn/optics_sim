@@ -25,12 +25,12 @@ export const POL_FOCUS_LABELS = Object.freeze({
 });
 
 const POS = Object.freeze({
-    laser: -0.450,
-    p1:    -0.215,
-    w1:    -0.035,
-    w2:     0.145,
-    p2:     0.325,
-    sensor: 0.485
+    laser: -0.460,
+    p1:    -0.185,
+    w1:    -0.025,
+    w2:     0.125,
+    p2:     0.315,
+    sensor: 0.495
 });
 
 export class PolarizationScene3D {
@@ -62,9 +62,9 @@ export class PolarizationScene3D {
         const { params, view } = this.store;
         const wl = WAVELENGTHS[params.wavelength] || WAVELENGTHS.red;
 
-        // 1. Edmund TECHSPEC 燕尾导轨
+        // 1. Edmund TECHSPEC 燕尾导轨（精确避让全部 4 组压板与全部滑块）
         this.rail = createRailSystem(4);
-        this.rail.updateSpan(POS.laser - mm(155), POS.sensor + mm(75));
+        this.rail.updateSpan(-0.700, 0.640);
         root.add(this.rail.group);
 
         // 2. 光源与高压电源
