@@ -22,6 +22,7 @@ import { BrewsterExperiment } from './brewster/index.js';
 import { GratingExperiment } from './grating/index.js';
 import { FpmExperiment } from './fpm/index.js';
 import { SandboxExperiment } from './sandbox/index.js';
+import { QwlsiExperiment } from './qwlsi/index.js';
 
 export const EXPERIMENTS = [
     FourFExperiment,
@@ -33,7 +34,8 @@ export const EXPERIMENTS = [
     BrewsterExperiment,
     GratingExperiment,
     FpmExperiment,
-    SandboxExperiment
+    SandboxExperiment,
+    QwlsiExperiment
 ];
 
 export function getExperimentById(id) {

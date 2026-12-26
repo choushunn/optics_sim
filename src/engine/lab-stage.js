@@ -140,7 +140,7 @@ export class LabStage {
             theta: -0.38,
             phi: 1.15,
             radius: 1.18,
-            minRadius: 0.12,
+            minRadius: 0.015,
             maxRadius: 4.80,
             target: THREE ? new THREE.Vector3(0.05, 0.08, 0) : { x: 0.05, y: 0.08, z: 0 },
             targetTheta: -0.38,
@@ -152,6 +152,7 @@ export class LabStage {
             prevX: 0,
             prevY: 0
         };
+        this._lastNear = 0.004;
     }
 
     init() {
@@ -170,8 +171,9 @@ export class LabStage {
             this.scene.background = new THREE.Color(0x05070c);
             this.scene.fog = new THREE.FogExp2(0x05070c, 0.04);
 
-            // 1:1 SI 米制相机：46° 自然人眼视野，近裁剪 4 mm，远裁剪 45 m
-            this.camera = new THREE.PerspectiveCamera(46, w / h, 0.004, 45.0);
+            // 1:1 SI 米制相机：46° 自然人眼视野，近裁剪动态适配至 0.5 mm（支持微距贴近光束/光阑边缘）
+            this.camera = new THREE.PerspectiveCamera(46, w / h, 0.001, 45.0);
+            this._lastNear = 0.001;
 
             this.renderer = new THREE.WebGLRenderer({
                 antialias: true,
@@ -396,10 +398,12 @@ export class LabStage {
     _bindOrbitControls() {
         const THREE = window.THREE;
         const el = this.container;
+        const raycaster = new THREE.Raycaster();
+        const ndc = new THREE.Vector2();
         el.addEventListener('contextmenu', e => e.preventDefault());
 
         el.addEventListener('pointerdown', e => {
-            if (e.button === 2 || e.shiftKey) {
+            if (e.button === 1 || e.button === 2 || e.shiftKey) {
                 this.orbit.isPanning = true;
             } else {
                 this.orbit.isDragging = true;
@@ -417,13 +421,17 @@ export class LabStage {
 
             if (this.orbit.isDragging) {
                 this.orbit.targetTheta -= dx * 0.0075;
-                this.orbit.targetPhi = Math.max(0.12, Math.min(Math.PI / 2 - 0.02, this.orbit.targetPhi - dy * 0.0075));
+                this.orbit.targetPhi = Math.max(0.08, Math.min(Math.PI / 2 + 0.12, this.orbit.targetPhi - dy * 0.0075));
                 if (this.onUserOrbit) this.onUserOrbit();
-            } else if (this.orbit.isPanning) {
+            } else if (this.orbit.isPanning && this.camera) {
                 const panSpeed = this.orbit.targetRadius * 0.0016;
-                const right = new THREE.Vector3(Math.cos(this.orbit.theta), 0, -Math.sin(this.orbit.theta));
+                const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+                const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
                 this.orbit.targetCenter.addScaledVector(right, -dx * panSpeed);
-                this.orbit.targetCenter.y = Math.max(BENCH_METRICS.FLOOR_Y + 0.15, Math.min(1.2, this.orbit.targetCenter.y + dy * panSpeed));
+                this.orbit.targetCenter.addScaledVector(up, dy * panSpeed);
+                this.orbit.targetCenter.y = Math.max(BENCH_METRICS.TABLE_TOP_Y - 0.02, Math.min(1.2, this.orbit.targetCenter.y));
+                this.orbit.targetCenter.x = Math.max(-0.85, Math.min(0.85, this.orbit.targetCenter.x));
+                this.orbit.targetCenter.z = Math.max(-0.45, Math.min(0.45, this.orbit.targetCenter.z));
                 if (this.onUserOrbit) this.onUserOrbit();
             }
         });
@@ -435,14 +443,52 @@ export class LabStage {
         el.addEventListener('pointerup', endDrag);
         el.addEventListener('pointercancel', endDrag);
 
+        el.addEventListener('dblclick', e => {
+            if (!this.camera || !this.experimentRoot) return;
+            const rect = el.getBoundingClientRect();
+            ndc.set(
+                ((e.clientX - rect.left) / rect.width) * 2 - 1,
+                -((e.clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(ndc, this.camera);
+            const hits = raycaster.intersectObjects([this.experimentRoot, this.tableGroup].filter(Boolean), true)
+                .filter(hit => hit.object.visible && hit.object.type === 'Mesh');
+            if (!hits.length) return;
+            this.orbit.targetCenter.copy(hits[0].point);
+            this.orbit.targetRadius = Math.max(
+                this.orbit.minRadius,
+                Math.min(this.orbit.targetRadius, Math.max(0.06, this.orbit.targetRadius * 0.55))
+            );
+            if (this.onUserOrbit) this.onUserOrbit();
+        });
+
         el.addEventListener('wheel', e => {
             e.preventDefault();
             const delta = Math.max(-180, Math.min(180, e.deltaY));
             const zoomFactor = Math.exp(delta * 0.0014);
-            this.orbit.targetRadius = Math.max(
+            const prevRadius = this.orbit.targetRadius;
+            const nextRadius = Math.max(
                 this.orbit.minRadius,
-                Math.min(this.orbit.maxRadius, this.orbit.targetRadius * zoomFactor)
+                Math.min(this.orbit.maxRadius, prevRadius * zoomFactor)
             );
+            // 放大时朝光标指向的视平面位置微移焦点，方便直接贴近检查边缘与光束细节
+            if (this.camera && nextRadius < prevRadius) {
+                const rect = el.getBoundingClientRect();
+                const mx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                const my = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) * prevRadius;
+                const halfW = halfH * this.camera.aspect;
+                const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+                const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+                const shift = 1 - nextRadius / prevRadius;
+                this.orbit.targetCenter.addScaledVector(right, mx * halfW * shift * 0.65);
+                this.orbit.targetCenter.addScaledVector(up, my * halfH * shift * 0.65);
+                this.orbit.targetCenter.x = Math.max(-0.85, Math.min(0.85, this.orbit.targetCenter.x));
+                this.orbit.targetCenter.y = Math.max(BENCH_METRICS.TABLE_TOP_Y - 0.02, Math.min(1.2, this.orbit.targetCenter.y));
+                this.orbit.targetCenter.z = Math.max(-0.45, Math.min(0.45, this.orbit.targetCenter.z));
+                if (this.onUserOrbit) this.onUserOrbit();
+            }
+            this.orbit.targetRadius = nextRadius;
         }, { passive: false });
     }
 
@@ -451,19 +497,29 @@ export class LabStage {
             this._rafId = requestAnimationFrame(step);
             if (!this.ready || !this.renderer || !this.scene || !this.camera) return;
 
-            const damp = 0.12;
+            const damp = 0.14;
             const o = this.orbit;
             o.theta += (o.targetTheta - o.theta) * damp;
             o.phi   += (o.targetPhi - o.phi) * damp;
             o.radius += (o.targetRadius - o.radius) * damp;
             o.target.lerp(o.targetCenter, damp);
 
+            // 动态调整近裁剪面：微距贴近光阑/镜片边缘时不裁切，拉远时保持深度缓冲精度
+            const desiredNear = Math.max(0.0005, Math.min(0.004, o.radius * 0.04));
+            if (Math.abs(desiredNear - this._lastNear) / this._lastNear > 0.15) {
+                this.camera.near = desiredNear;
+                this._lastNear = desiredNear;
+                this.camera.updateProjectionMatrix();
+            }
+
             const sinPhi = Math.sin(o.phi);
-            this.camera.position.set(
-                o.target.x + o.radius * sinPhi * Math.sin(o.theta),
-                o.target.y + o.radius * Math.cos(o.phi),
-                o.target.z + o.radius * sinPhi * Math.cos(o.theta)
-            );
+            let camY = o.target.y + o.radius * Math.cos(o.phi);
+            const camX = o.target.x + o.radius * sinPhi * Math.sin(o.theta);
+            const camZ = o.target.z + o.radius * sinPhi * Math.cos(o.theta);
+            if (Math.abs(camX) < BENCH_METRICS.TABLE_W / 2 + 0.02 && Math.abs(camZ) < BENCH_METRICS.TABLE_D / 2 + 0.02) {
+                camY = Math.max(BENCH_METRICS.TABLE_TOP_Y + 0.005, camY);
+            }
+            this.camera.position.set(camX, camY, camZ);
             this.camera.lookAt(o.target);
 
             this._tickCallbacks.forEach(cb => cb());

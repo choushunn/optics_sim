@@ -86,6 +86,19 @@ html, body {
 }
 
 /* 全屏 100vw × 100vh 3D 光学实验空间，所有 iOS 磨砂玻璃工作台面板浮动其上 */
+#lab-loading:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: var(--ios-bg);
+}
+#lab-loading a { color: var(--ios-teal); }
+
 #lab-stage {
     position: fixed;
     inset: 0;
@@ -304,6 +317,12 @@ html, body {
 .studio-topbar-center {
     overflow-x: auto;
     scrollbar-width: none;
+}
+.studio-topbar-left { flex-shrink: 0; }
+.studio-home { text-decoration: none; }
+@media (max-width: 760px) {
+    .studio-home span { display: none; }
+    .studio-topbar-right { overflow-x: auto; scrollbar-width: none; }
 }
 .studio-topbar-center::-webkit-scrollbar {
     display: none;
@@ -1070,4 +1089,88 @@ body.studio-immersive .studio-exit-fs-pill {
 }
 ::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.30);
+}
+
+/* 四波剪切观测窗。保持三幅概览和局部视场为正方形。 */
+.qw-planes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 610px;
+}
+#win-planes .qw-planes .plane-frame {
+    height: auto;
+    width: min(100%, calc(var(--studio-bottom-h) - 86px));
+}
+.qw-planes canvas { display: block; touch-action: none; cursor: crosshair; }
+.qw-planes canvas.is-move { cursor: move; }
+.qw-planes #qw-detail { cursor: grab; }
+.qw-planes #qw-detail.is-pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+.qw-planes #qw-detail:active,
+.qw-planes canvas.is-grabbing { cursor: grabbing; }
+.qw-planes canvas:focus-visible { outline: 2px solid #5eead4; outline-offset: -3px; }
+.qw-region {
+    position: absolute;
+    pointer-events: none;
+    border: 1.5px solid #5eead4;
+    box-shadow: 0 0 0 1px #001b28, 0 0 8px rgb(94 234 212 / 35%), 0 0 0 600px rgb(0 12 20 / 22%);
+}
+.qw-region::before,
+.qw-region::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    background: rgb(94 234 212 / 34%);
+}
+.qw-region::before {
+    left: 50%;
+    top: -600px;
+    bottom: -600px;
+    width: 1px;
+    transform: translateX(-0.5px);
+}
+.qw-region::after {
+    top: 50%;
+    left: -600px;
+    right: -600px;
+    height: 1px;
+    transform: translateY(-0.5px);
+}
+.qw-hud-chip {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    pointer-events: none;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgb(3 11 22 / 78%);
+    border: 1px solid rgb(94 234 212 / 24%);
+    color: #cbd5e1;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+.qw-scalebar {
+    position: absolute;
+    left: 7px;
+    bottom: 7px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: rgb(3 11 22 / 72%);
+    color: #5eead4;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+.qw-scalebar i {
+    display: block;
+    height: 2px;
+    background: #5eead4;
+    border-left: 1px solid #5eead4;
+    border-right: 1px solid #5eead4;
 }
