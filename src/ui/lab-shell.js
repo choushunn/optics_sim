@@ -467,7 +467,7 @@ export class LabShell {
         if (darkPctBtn) {
             const pct = Number(darkPctBtn.dataset.darkPct);
             this.stage.lightMode = 'dark';
-            this.stage.setDarkIntensity(pct / 100);
+            this.stage.setDarkIntensity(pct / 100, { immediate: false, durationMs: 380 });
             this.sync();
             if (this.onLightChange) this.onLightChange('dark');
             return;

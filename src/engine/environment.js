@@ -567,18 +567,23 @@ export function createOpenEnvironment() {
     floorPlane.position.y = FLOOR_Y - 0.002;
     group.add(floorPlane);
 
+    const _openDarkColor = new THREE.Color();
+    const _openBrightColor = new THREE.Color();
+
     function setLightMode(config) {
         const isDark = typeof config === 'string' ? config === 'dark' : config.mode === 'dark';
-        if (isDark) {
-            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
-            const r = Math.round(4 + d * 14);
-            const g = Math.round(6 + d * 18);
-            const b = Math.round(11 + d * 28);
-            floorMat.color.setHex((r << 16) | (g << 8) | b);
-        } else {
-            const hex = (typeof config === 'object' && config.preset) ? config.preset.openFloorHex : 0x182233;
-            floorMat.color.setHex(hex);
-        }
+        const b = (typeof config === 'object' && typeof config.brightBlend === 'number')
+            ? Math.max(0, Math.min(1, config.brightBlend))
+            : (isDark ? 0 : 1);
+        const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
+        const r = Math.round(4 + d * 14);
+        const g = Math.round(6 + d * 18);
+        const bl = Math.round(11 + d * 28);
+        _openDarkColor.setHex((r << 16) | (g << 8) | bl);
+
+        const hex = (typeof config === 'object' && config.preset) ? config.preset.openFloorHex : 0x182233;
+        _openBrightColor.setHex(hex);
+        floorMat.color.lerpColors(_openDarkColor, _openBrightColor, b);
     }
 
     return { group, setLightMode };
@@ -1019,55 +1024,57 @@ export function createLabRoomEnvironment() {
     cart.rotation.y = -0.46;
     group.add(cart);
 
+    const _darkWall = new THREE.Color();
+    const _darkCeil = new THREE.Color();
+    const _darkFloor = new THREE.Color();
+    const _brightWall = new THREE.Color();
+    const _brightCeil = new THREE.Color();
+    const _brightFloor = new THREE.Color();
+    const _darkLed = new THREE.Color(0xf1f5f9);
+    const _brightLed = new THREE.Color();
+
     function setLightMode(config) {
         const isDark = typeof config === 'string' ? config === 'dark' : config.mode === 'dark';
-        if (isDark) {
-            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
-            const wr = Math.round(6 + d * 54);
-            const wg = Math.round(8 + d * 62);
-            const wb = Math.round(12 + d * 74);
-            wallMat.color.setHex((wr << 16) | (wg << 8) | wb);
+        const b = (typeof config === 'object' && typeof config.brightBlend === 'number')
+            ? Math.max(0, Math.min(1, config.brightBlend))
+            : (isDark ? 0 : 1);
+        const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
+        const p = (typeof config === 'object' && config.preset) ? config.preset : null;
 
-            const cr = Math.round(5 + d * 40);
-            const cg = Math.round(7 + d * 46);
-            const cb = Math.round(10 + d * 56);
-            ceilingMat.color.setHex((cr << 16) | (cg << 8) | cb);
+        const wr = Math.round(6 + d * 54);
+        const wg = Math.round(8 + d * 62);
+        const wb = Math.round(12 + d * 74);
+        _darkWall.setHex((wr << 16) | (wg << 8) | wb);
+        _brightWall.setHex(p ? p.wallHex : 0xdbe4ee);
+        wallMat.color.lerpColors(_darkWall, _brightWall, b);
 
-            const fr = Math.round(14 + d * 92);
-            const fg = Math.round(17 + d * 100);
-            const fb = Math.round(22 + d * 112);
-            floorMat.color.setHex((fr << 16) | (fg << 8) | fb);
+        const cr = Math.round(5 + d * 40);
+        const cg = Math.round(7 + d * 46);
+        const cb = Math.round(10 + d * 56);
+        _darkCeil.setHex((cr << 16) | (cg << 8) | cb);
+        _brightCeil.setHex(p ? p.ceilingHex : 0xcbd5e1);
+        ceilingMat.color.lerpColors(_darkCeil, _brightCeil, b);
 
-            taskLedMat.emissive.setHex(0xf8fafc);
-            taskLedMat.emissiveIntensity = d * 0.26;
-            ceilingLedMats.forEach(m => {
-                m.emissive.setHex(0xf1f5f9);
-                m.emissiveIntensity = d * 0.22;
-            });
-            // 纯暗室杂散光抑制：0% 下安全灯箱、仪器屏与笔记本屏幕均压低至防眩光暗夜档
-            beaconFaceMat.emissiveIntensity = 0.16 + d * 0.50;
-            exitFaceMat.emissiveIntensity = 0.14 + d * 0.45;
-            meterScreenMat.emissiveIntensity = 0.16 + d * 0.55;
-            ptLedMat.emissiveIntensity = 0.22 + d * 0.50;
-            laptop.setBrightness(0.32 + d * 0.58);
-        } else {
-            const p = (typeof config === 'object' && config.preset) ? config.preset : null;
-            wallMat.color.setHex(p ? p.wallHex : 0xdbe4ee);
-            ceilingMat.color.setHex(p ? p.ceilingHex : 0xcbd5e1);
-            floorMat.color.setHex(p ? p.floorHex : 0xe2e8f0);
-            const ledHex = p ? p.ledHex : 0xf1f5f9;
-            taskLedMat.emissive.setHex(ledHex);
-            taskLedMat.emissiveIntensity = 1.15;
-            ceilingLedMats.forEach(m => {
-                m.emissive.setHex(ledHex);
-                m.emissiveIntensity = 1.05;
-            });
-            beaconFaceMat.emissiveIntensity = 0.95;
-            exitFaceMat.emissiveIntensity = 0.85;
-            meterScreenMat.emissiveIntensity = 0.90;
-            ptLedMat.emissiveIntensity = 0.90;
-            laptop.setBrightness(1.0);
-        }
+        const fr = Math.round(14 + d * 92);
+        const fg = Math.round(17 + d * 100);
+        const fb = Math.round(22 + d * 112);
+        _darkFloor.setHex((fr << 16) | (fg << 8) | fb);
+        _brightFloor.setHex(p ? p.floorHex : 0xe2e8f0);
+        floorMat.color.lerpColors(_darkFloor, _brightFloor, b);
+
+        _brightLed.setHex(p ? p.ledHex : 0xf1f5f9);
+        taskLedMat.emissive.lerpColors(_darkLed, _brightLed, b);
+        taskLedMat.emissiveIntensity = (d * 0.26) * (1 - b) + 1.15 * b;
+        ceilingLedMats.forEach(m => {
+            m.emissive.lerpColors(_darkLed, _brightLed, b);
+            m.emissiveIntensity = (d * 0.22) * (1 - b) + 1.05 * b;
+        });
+
+        beaconFaceMat.emissiveIntensity = (0.16 + d * 0.50) * (1 - b) + 0.95 * b;
+        exitFaceMat.emissiveIntensity = (0.14 + d * 0.45) * (1 - b) + 0.85 * b;
+        meterScreenMat.emissiveIntensity = (0.16 + d * 0.55) * (1 - b) + 0.90 * b;
+        ptLedMat.emissiveIntensity = (0.22 + d * 0.50) * (1 - b) + 0.90 * b;
+        laptop.setBrightness((0.32 + d * 0.58) * (1 - b) + 1.0 * b);
     }
 
     return { group, setLightMode, updateLaptopDisplay: laptop.updateDisplay };
