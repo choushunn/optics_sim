@@ -11,6 +11,7 @@
  * 8. 光栅光谱仪     — 反射式闪耀光栅方程、多波长三维色散分束与线阵 CMOS 谱线分析
  * 9. 傅里叶叠层显微 — 多角度 LED 阵列照明、合成大 NA 超分辨与叠层定量相位恢复
  * 10. 自由光路沙盒  — 非序列 3D 几何光线追迹、Sellmeier 色散、M6 台面拖拽与点列图 RMS
+ * 11. SLM 计算全息  — HOLOEYE PLUTO-2.1-VIS 可见光纯相位 SLM、GS 迭代全息编码与光学重建
  */
 import { FourFExperiment } from './four-f/index.js';
 import { MichelsonExperiment } from './michelson/index.js';
@@ -22,6 +23,7 @@ import { BrewsterExperiment } from './brewster/index.js';
 import { GratingExperiment } from './grating/index.js';
 import { FpmExperiment } from './fpm/index.js';
 import { SandboxExperiment } from './sandbox/index.js';
+import { CghExperiment } from './cgh/index.js';
 
 export const EXPERIMENTS = [
     FourFExperiment,
@@ -33,7 +35,8 @@ export const EXPERIMENTS = [
     BrewsterExperiment,
     GratingExperiment,
     FpmExperiment,
-    SandboxExperiment
+    SandboxExperiment,
+    CghExperiment
 ];
 
 export function getExperimentById(id) {

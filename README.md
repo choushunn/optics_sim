@@ -49,7 +49,8 @@ OPTICS/
     │       ├── detectors.js        # FLIR IMX264 / EO CMOS / Hamamatsu ORCA-Flash4.0 / 对准靶
     │       ├── interferometry.js   # EO #49-005 分束棱镜、#85-695 俯仰镜架、70mm 交叉滚子平移台
     │       ├── polarization.js     # EO #55-010 360° 刻度旋转座、S120C 功率计、3D 电场矢量波
-    │       └── spectrometry.js     # Thorlabs PR01/M 测角台、SA200 F-P 腔、EO 闪耀光栅、滨松 S11639
+    │       ├── spectrometry.js     # Thorlabs PR01/M 测角台、SA200 F-P 腔、EO 闪耀光栅、滨松 S11639
+    │       └── slm.js              # HOLOEYE PLUTO-2.1-VIS-016 反射式纯相位 LCoS SLM + 驱动盒
     ├── ui/                         # 通用非模态 iOS 浮动窗口与全局顶栏框架
     │   ├── lab-shell.js            # 顶部全局共用实验室设置栏（环境/照明/光线/动画/光束/标注）与统一窗口控制
     │   ├── window-manager.js       # 拖拽、置顶、折叠、放大、视口防溢出、Toast
@@ -65,7 +66,8 @@ OPTICS/
         ├── brewster/               # 实验 7：布儒斯特角与菲涅耳反射 (?exp=brewster)
         ├── grating/                # 实验 8：光栅光谱仪与色散测量 (?exp=grating)
         ├── fpm/                    # 实验 9：傅里叶叠层显微 (?exp=fpm)
-        └── sandbox/                # 实验 10：自由光路搭建沙盒 (?exp=sandbox)
+        ├── sandbox/                # 实验 10：自由光路搭建沙盒 (?exp=sandbox)
+        └── cgh/                    # 实验 11：HOLOEYE SLM 计算全息 (?exp=cgh)
 ```
 
 ## 接入新光学实验指南
