@@ -175,7 +175,7 @@ function createCleanroomPlacardTexture() {
         'RH    : 45 % ± 5 % RH (ESD SAFE)',
         'PRESS : +15 Pa (ΔP ≥ +10 Pa)',
         'AIR   : HEPA H14 · ≥ 50 ACH',
-        'LASER : CLASS 3B · GB 7247.1 (OD4+)'
+        'LASER : CLASS 3R · GB 7247.1 (≤5 mW)'
     ];
     specs.forEach((line, idx) => {
         ctx.fillText(line, 20, 116 + idx * 26);
@@ -205,10 +205,10 @@ function createLaserInUseTexture() {
     ctx.fillStyle = '#ff5247';
     ctx.font = 'bold 38px -apple-system, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('LASER IN USE · 3B', 120, 64);
+    ctx.fillText('LASER IN USE · 3R', 120, 64);
     ctx.fillStyle = 'rgba(255, 175, 165, 0.92)';
     ctx.font = '600 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('GB 7247.1 / IEC 60825-1 · 请佩戴 OD4+ 护目镜', 120, 108);
+    ctx.fillText('GB 7247.1 / IEC 60825-1 · ≤5 mW 勿直视光束', 120, 108);
 
     return new window.THREE.CanvasTexture(c);
 }
@@ -400,49 +400,61 @@ function createLaptopKeyboardTexture() {
     return new window.THREE.CanvasTexture(c);
 }
 
-function createBenchPowerMeterTexture() {
+function createBenchPowerMeterDisplay() {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 148;
     const ctx = c.getContext('2d');
+    const texture = new window.THREE.CanvasTexture(c);
+    let lastKey = '';
 
-    // 深色 OLED 仪器屏幕底色
-    ctx.fillStyle = '#050b14';
-    ctx.fillRect(0, 0, 256, 148);
+    function update({ wavelengthNm = 632.8, powerMw = 0.80, rangeMw = 5.0 } = {}) {
+        const key = `${wavelengthNm.toFixed(1)}|${powerMw.toFixed(2)}|${rangeMw}`;
+        if (key === lastKey) return;
+        lastKey = key;
 
-    // 顶部状态栏
-    ctx.fillStyle = '#0c1c30';
-    ctx.fillRect(0, 0, 256, 26);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('PM100D  CW', 10, 17);
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'right';
-    ctx.fillText('λ 632.8 nm', 246, 17);
-    ctx.textAlign = 'left';
+        // 深色 OLED 仪器屏幕底色
+        ctx.fillStyle = '#050b14';
+        ctx.fillRect(0, 0, 256, 148);
 
-    // 主光功率数值
-    ctx.fillStyle = '#e0f2fe';
-    ctx.font = 'bold 36px monospace';
-    ctx.fillText('9.84', 14, 82);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText('mW', 118, 82);
+        // 顶部状态栏
+        ctx.fillStyle = '#0c1c30';
+        ctx.fillRect(0, 0, 256, 26);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('PM100D  CW', 10, 17);
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'right';
+        ctx.fillText(`λ ${wavelengthNm.toFixed(1)} nm`, 246, 17);
+        ctx.textAlign = 'left';
 
-    // 底部模拟光功率条形图
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(14, 102, 228, 12);
-    ctx.fillStyle = '#0284c7';
-    ctx.fillRect(14, 102, 168, 12);
+        // 主光功率数值
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 36px monospace';
+        ctx.fillText(powerMw.toFixed(2), 14, 82);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('mW', 118, 82);
 
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px monospace';
-    ctx.fillText('RANGE 15 mW', 14, 134);
-    ctx.textAlign = 'right';
-    ctx.fillText('AVG 16  ZERO OK', 242, 134);
-    ctx.textAlign = 'left';
+        // 底部模拟光功率条形图
+        const frac = Math.max(0, Math.min(1, powerMw / Math.max(0.1, rangeMw)));
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(14, 102, 228, 12);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(14, 102, Math.round(228 * frac), 12);
 
-    return new window.THREE.CanvasTexture(c);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px monospace';
+        ctx.fillText(`RANGE ${rangeMw.toFixed(0)} mW`, 14, 134);
+        ctx.textAlign = 'right';
+        ctx.fillText('AVG 16  ZERO OK', 242, 134);
+        ctx.textAlign = 'left';
+
+        texture.needsUpdate = true;
+    }
+
+    update({ wavelengthNm: 632.8, powerMw: 0.80, rangeMw: 5.0 });
+    return { texture, update };
 }
 
 /**
@@ -951,7 +963,8 @@ export function createLabRoomEnvironment() {
     meterBody.position.set(-0.42, shelfY + mm(67.5), gantryZ + 0.12);
     group.add(meterBody);
 
-    const meterTex = createBenchPowerMeterTexture();
+    const powerMeter = createBenchPowerMeterDisplay();
+    const meterTex = powerMeter.texture;
     const meterScreenMat = new THREE.MeshStandardMaterial({
         map: meterTex,
         emissive: 0xffffff,
@@ -1077,5 +1090,5 @@ export function createLabRoomEnvironment() {
         laptop.setBrightness((0.32 + d * 0.58) * (1 - b) + 1.0 * b);
     }
 
-    return { group, setLightMode, updateLaptopDisplay: laptop.updateDisplay };
+    return { group, setLightMode, updateLaptopDisplay: laptop.updateDisplay, updatePowerMeter: powerMeter.update };
 }

@@ -10,8 +10,8 @@ export const SANDBOX_CATALOG = Object.freeze([
         type: 'emitter',
         label: '激光 / 白光光源',
         short: '光源',
-        vendor: 'EO #62-717 + #55-577',
-        specText: '准直单色 / 7波长白光色散光源',
+        vendor: 'EO #62-717 / Thorlabs CPS532 / SLS201L',
+        specText: '0.8–4.5 mW Class 3R 单色激光 / 宽带白光准直源',
         defaults: {
             name: '激光光源',
             spectrumMode: 'white',

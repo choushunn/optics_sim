@@ -121,7 +121,7 @@ export class CghScene3D {
 
         const psuX = -0.60;
         const psuZ = -0.215;
-        const psu = createLaserPowerSupply();
+        const psu = createLaserPowerSupply({ type: 'dpss' });
         psu.position.set(psuX, 0, psuZ);
         root.add(psu);
         root.add(createPowerCable(POS.laserX + this.laserObj.localTailX, psuX, psuZ, POS.laserZ));

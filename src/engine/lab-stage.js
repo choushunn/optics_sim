@@ -2,7 +2,7 @@
  * 深模块：LabStage — 通用全屏 3D 光学实验室舞台 (1:1 SI 米制)
  * 支持「实验室环境 (lab)」与「开放式 (open)」双方案零重建切换 + 暗室/亮室照明 + 防穿墙轨道相机
  */
-import { BENCH_METRICS } from '../core/catalog.js';
+import { BENCH_METRICS, LASER_SPECS } from '../core/catalog.js';
 import { createOpticalTable } from './hardware/table.js';
 import { createOpenEnvironment, createLabRoomEnvironment } from './environment.js';
 
@@ -514,6 +514,20 @@ export class LabStage {
         }
         const base = this.lightMode === 'dark' ? (0.05 - this.darkIntensity * 0.02) : 0.03;
         this.lights.laser.intensity = base * (0.35 + 0.65 * transmissionRatio);
+
+        // 实时同步洁净间台式 Thorlabs PM100D 功率计读数（严格依据真实激光器标称功率）
+        if (this.labEnv && this.labEnv.updatePowerMeter) {
+            let spec = LASER_SPECS.red;
+            if (colorHex === 0x30d158) spec = LASER_SPECS.green;
+            else if (colorHex === 0x0a84ff) spec = LASER_SPECS.blue;
+            else if (colorHex === 0xf8fafc || colorHex === 0xe2e8f0) spec = LASER_SPECS.white;
+            const t = Math.max(0, Math.min(1, Number(transmissionRatio) || 0));
+            this.labEnv.updatePowerMeter({
+                wavelengthNm: spec.wavelengthNm,
+                powerMw: spec.powerMw * t,
+                rangeMw: 5.0
+            });
+        }
     }
 
     setCameraTarget({ theta, phi, radius, center }) {

@@ -1,15 +1,16 @@
 /**
- * Edmund Optics 相干光源组件库 (1:1 真实毫米尺寸)
- * - Edmund #62-717 He-Ne 激光头 (Lumentum 1107P: Ø31.6 mm × 177.8 mm)
- * - Edmund #55-577 TECHSPEC Arcturus® 5X 扩束镜 (Ø50.0 mm × 107.5 mm，出射孔径 27 mm，滚花调焦环 + 蓝色饰环)
- * - Edmund #11-386 台式激光高压电源 (108 × 84 × 38 mm) + Alden 高压电缆
+ * 真实厂商相干光源组件库 (1:1 真实毫米尺寸)
+ * - Edmund #62-717 He-Ne 激光头 (Lumentum 1107P: Ø31.6 mm × 177.8 mm, 632.8 nm, 0.8 mW, Class 3R, Ø0.48 mm)
+ * - Edmund #55-577 TECHSPEC Arcturus® 5X 扩束镜 (Ø50.0 mm × 107.5 mm，出射孔径 27 mm，450–750 nm BBAR)
+ * - Edmund #11-386 He-Ne 高压直流电源 (228.6 × 139.7 × 60.5 mm / 9.00 × 5.50 × 2.38 in) + Alden 高压电缆
+ * - Thorlabs DS5 / CPSA 低压 5 VDC 驱动电源 (86.0 × 52.0 × 32.0 mm，用于 CPS532 / CPS450 模块)
  */
 import { BENCH_METRICS, LENS_SPECS, mm } from '../../core/catalog.js';
 import { createLaserWarningTexture, createLabelSprite } from '../textures.js';
 import { createRailPostAssembly } from './mounts.js';
 import { createTablePostAssembly } from './interferometry.js';
 
-export function createLaserPowerSupply() {
+export function createLaserPowerSupply({ type = 'hene' } = {}) {
     const THREE = window.THREE;
     const { TABLE_TOP_Y } = BENCH_METRICS;
     const g = new THREE.Group();
@@ -17,33 +18,55 @@ export function createLaserPowerSupply() {
     const panelMat   = new THREE.MeshStandardMaterial({ color: 0x0f141e, metalness: 0.45, roughness: 0.48 });
     const keyMat     = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.90, roughness: 0.20 });
 
-    // Edmund #11-386 SL92 台式电源：108 × 84 × 38 mm
-    const box = new THREE.Mesh(new THREE.BoxGeometry(mm(108), mm(38), mm(84)), chassisMat);
-    box.position.y = TABLE_TOP_Y + mm(20);
+    if (type === 'dpss' || type === 'diode') {
+        // Thorlabs DS5 / CPSA 5 VDC 紧凑型稳压电源盒：86 × 52 × 32 mm
+        const w = mm(86), h = mm(32), d = mm(52);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), chassisMat);
+        box.position.y = TABLE_TOP_Y + h * 0.5;
+        g.add(box);
+
+        const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(w - mm(8), h - mm(6), mm(2)), panelMat);
+        frontPanel.position.set(0, TABLE_TOP_Y + h * 0.5, d * 0.5 + mm(0.5));
+        g.add(frontPanel);
+
+        const pwrLed = new THREE.Mesh(
+            new THREE.SphereGeometry(mm(2.0), 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 0.35, roughness: 0.25 })
+        );
+        pwrLed.position.set(mm(24), TABLE_TOP_Y + h * 0.55, d * 0.5 + mm(1.5));
+        g.add(pwrLed);
+        return g;
+    }
+
+    // Edmund #11-386 He-Ne 高压直流电源真实尺寸：228.6 × 139.7 × 60.5 mm (9.00 × 5.50 × 2.38 in)
+    const w = mm(228.6), h = mm(60.5), d = mm(139.7);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), chassisMat);
+    box.position.y = TABLE_TOP_Y + h * 0.5;
     g.add(box);
 
-    const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(mm(100), mm(32), mm(2)), panelMat);
-    frontPanel.position.set(0, TABLE_TOP_Y + mm(20), mm(42.5));
+    const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(w - mm(12), h - mm(10), mm(2)), panelMat);
+    frontPanel.position.set(0, TABLE_TOP_Y + h * 0.5, d * 0.5 + mm(0.5));
     g.add(frontPanel);
 
-    const keySwitch = new THREE.Mesh(new THREE.CylinderGeometry(mm(4.5), mm(4.5), mm(7), 14), keyMat);
+    // 安全钥匙开关（IEC 60825-1 / GB 7247.1）
+    const keySwitch = new THREE.Mesh(new THREE.CylinderGeometry(mm(5.5), mm(5.5), mm(9), 14), keyMat);
     keySwitch.rotation.x = Math.PI / 2;
-    keySwitch.position.set(-mm(28), TABLE_TOP_Y + mm(20), mm(45));
+    keySwitch.position.set(-mm(64), TABLE_TOP_Y + h * 0.5, d * 0.5 + mm(4.0));
     g.add(keySwitch);
 
-    // 电源指示绿灯 + 激光发射警示琥珀灯（对标 IEC 60825-1 / GB 7247.1 Class 3B，暗室低亮防杂散光）
+    // 电源指示绿灯 + 激光发射警示琥珀灯（暗室低亮防杂散光）
     const pwrLed = new THREE.Mesh(
-        new THREE.SphereGeometry(mm(2.6), 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 0.38, roughness: 0.25 })
+        new THREE.SphereGeometry(mm(2.8), 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 0.35, roughness: 0.25 })
     );
-    pwrLed.position.set(mm(26), TABLE_TOP_Y + mm(24), mm(44));
+    pwrLed.position.set(mm(56), TABLE_TOP_Y + h * 0.58, d * 0.5 + mm(2.0));
     g.add(pwrLed);
 
     const emissionLed = new THREE.Mesh(
-        new THREE.SphereGeometry(mm(2.6), 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.25 })
+        new THREE.SphereGeometry(mm(2.8), 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.42, roughness: 0.25 })
     );
-    emissionLed.position.set(mm(36), TABLE_TOP_Y + mm(24), mm(44));
+    emissionLed.position.set(mm(72), TABLE_TOP_Y + h * 0.58, d * 0.5 + mm(2.0));
     g.add(emissionLed);
 
     return g;
@@ -56,8 +79,8 @@ export function createPowerCable(tailX, psuX, psuZ = -0.205, tailZ = 0) {
     const hvCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(tailX, Y_AXIS, tailZ),
         new THREE.Vector3(tailX - mm(34), Y_AXIS - mm(34), midZ),
-        new THREE.Vector3(psuX + mm(14), TABLE_TOP_Y + mm(18), psuZ + mm(82)),
-        new THREE.Vector3(psuX + mm(6), TABLE_TOP_Y + mm(20), psuZ + mm(42))
+        new THREE.Vector3(psuX + mm(24), TABLE_TOP_Y + mm(24), psuZ + mm(95)),
+        new THREE.Vector3(psuX + mm(16), TABLE_TOP_Y + mm(30), psuZ + mm(66))
     ]);
     return new THREE.Mesh(
         new THREE.TubeGeometry(hvCurve, 24, mm(2.8), 8, false),
@@ -98,9 +121,17 @@ export function createLaserSourceAssembly({ lensInch = 1, wavelengthHex = 0xff3b
     hvPlug.position.set(-tubeLen - mm(15), Y_AXIS, 0);
     group.add(hvPlug);
 
-    const ledMat = new THREE.MeshBasicMaterial({ color: wavelengthHex });
-    const led = new THREE.Mesh(new THREE.SphereGeometry(mm(2.4), 12, 12), ledMat);
-    led.position.set(-tubeLen + mm(10), Y_AXIS + mm(12), mm(10));
+    // 真实 He-Ne 激光腔体无高亮度彩色 LED；保留受光材质微弱状态环以兼容波长切换接口且暗室不发白
+    const ledMat = new THREE.MeshStandardMaterial({
+        color: wavelengthHex,
+        emissive: wavelengthHex,
+        emissiveIntensity: 0.18,
+        roughness: 0.35,
+        metalness: 0.25
+    });
+    const led = new THREE.Mesh(new THREE.TorusGeometry(tubeR + mm(0.35), mm(0.75), 8, 32), ledMat);
+    led.rotation.y = Math.PI / 2;
+    led.position.set(-tubeLen + mm(10), Y_AXIS, 0);
     group.add(led);
 
     // 激光头前端红杆安全快门

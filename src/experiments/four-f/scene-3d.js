@@ -176,7 +176,7 @@ export class FourFScene3D {
         if (this.lensGroup2)  this.lensGroup2.position.x = z3;
         if (this.meshImage)   this.meshImage.position.x = z4;
 
-        const psuX = Math.max(-TABLE_W / 2 + mm(105), laserX - mm(45));
+        const psuX = Math.max(-TABLE_W / 2 + mm(125), laserX - mm(45));
         const psuZ = -mm(205);
         if (this.psuGroup) this.psuGroup.position.set(psuX, 0, psuZ);
 

@@ -230,8 +230,8 @@ export function buildCghMarkup() {
                         <tbody class="divide-y divide-white/8">
                             <tr class="hover:bg-white/5 transition">
                                 <td class="py-2 px-2.5 font-medium text-[#30d158] whitespace-nowrap">可见光激光器</td>
-                                <td class="py-2 px-2.5 font-mono-num text-[#64d2ff] whitespace-nowrap">EO #62-717 + #55-577</td>
-                                <td class="py-2 px-2.5 text-white/60">532/633/450nm 准直光源 + 5X 扩束镜（桌面直装）</td>
+                                <td class="py-2 px-2.5 font-mono-num text-[#64d2ff] whitespace-nowrap">Thorlabs CPS532 / EO #62-717</td>
+                                <td class="py-2 px-2.5 text-white/60">532/450nm 4.5mW (Class 3R) · 632.8nm 0.8mW + 5X 扩束镜</td>
                                 <td class="py-2 px-2.5 text-right"><button data-focus="laser" class="px-2.5 py-0.5 rounded-full bg-[#0a84ff]/20 hover:bg-[#0a84ff] text-[#64d2ff] hover:text-white text-[11px] font-medium transition cursor-pointer">聚焦</button></td>
                             </tr>
                             <tr class="hover:bg-white/5 transition">

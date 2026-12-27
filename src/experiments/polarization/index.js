@@ -1,7 +1,7 @@
 /**
  * 偏振光学与波片调制实验插件入口 (遵循平台统一 Experiment Contract)
  */
-import { WAVELENGTHS } from '../../core/catalog.js';
+import { WAVELENGTHS, getLaserSpec } from '../../core/catalog.js';
 import { syncSliderFill, syncAllSliders } from '../../ui/controls.js';
 import { PolarizationEngine } from './engine.js';
 import { PolarizationCanvas2DView } from './canvas-2d.js';
@@ -30,7 +30,7 @@ export const PolarizationExperiment = {
             preset: 'circular',
             params: {
                 wavelength: 'red',
-                inputPowerMw: 10.0,
+                inputPowerMw: getLaserSpec('red').powerMw,
                 ...PRESETS.circular
             },
             view: {
@@ -148,6 +148,7 @@ export const PolarizationExperiment = {
             const wlBtn = e.target.closest('[data-wl]');
             if (wlBtn) {
                 store.params.wavelength = wlBtn.dataset.wl;
+                store.params.inputPowerMw = getLaserSpec(store.params.wavelength).powerMw;
                 runSimulation();
                 return;
             }
@@ -239,6 +240,7 @@ export const PolarizationExperiment = {
             reset() {
                 store.preset = 'circular';
                 store.params.wavelength = 'red';
+                store.params.inputPowerMw = getLaserSpec('red').powerMw;
                 Object.assign(store.params, PRESETS.circular);
                 store.view.showEField = prefs.showRays;
                 store.view.animateWave = prefs.animate;
