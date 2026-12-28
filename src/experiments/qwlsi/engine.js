@@ -42,6 +42,71 @@ function cageLayout(long) {
 
 export const ORDERS = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
 
+// 论文图 4 的子孔径位于被测出瞳，和焦面选级光阑是两个不同的面。
+export const SUBAPERTURE_MM = 0.30;
+export const FRONT_FOCALS = [60, 75, 100];
+
+// 使用现有笼杆长度，接头支板避开各光学面。
+function presetCage(positions) {
+    const start = Math.floor(positions[0] - 20);
+    const rods = [152.4, 203.2, 254, 304.8];
+    let best = null;
+    for (const a of rods) for (const b of rods) {
+        const joint = start + a, end = joint + b;
+        if (end < positions.at(-1) + 13 || positions.some(x => Math.abs(x - joint) < 20)) continue;
+        if (!best || end < best.end) best = {
+            start, end, segments: [a, b], rods: 'ER' + Math.round(a / 25.4) + ' + ER' + Math.round(b / 25.4), brace: joint
+        };
+    }
+    return best;
+}
+
+// 出瞳共轭面的几何子孔径像。忽略有限孔径衍射和像差。
+export function subapertureImages(layout) {
+    return ORDERS.map(([p, q]) => ({
+        x: layout.direction * p * layout.shear / 2,
+        y: layout.direction * q * layout.shear / 2,
+        radius: Math.abs(layout.M) * SUBAPERTURE_MM / 2
+    }));
+}
+
+export function calibrationFrame(layout, order = -1, size = 1536) {
+    const frame = new Float32Array(size * size);
+    const pixel = layout.pixelUm / 1000;
+    const images = subapertureImages(layout);
+    for (let k = 0; k < images.length; k++) {
+        if (order >= 0 && order !== k) continue;
+        const { x, y, radius } = images[k];
+        const cx = x / pixel + size / 2 - 0.5;
+        const cy = -y / pixel + size / 2 - 0.5;
+        const r = radius / pixel;
+        for (let j = Math.max(0, Math.floor(cy - r - 1)); j <= Math.min(size - 1, Math.ceil(cy + r + 1)); j++) {
+            for (let i = Math.max(0, Math.floor(cx - r - 1)); i <= Math.min(size - 1, Math.ceil(cx + r + 1)); i++) {
+                const distance = Math.hypot(i - cx, j - cy);
+                frame[j * size + i] = Math.max(frame[j * size + i], Math.max(0, Math.min(1, r + 0.5 - distance)));
+            }
+        }
+    }
+    return frame;
+}
+
+// 四个象限分别二值化并求质心，取两条横边和两条竖边长度的平均值。
+export function measureShear(frame, size, pixelUm) {
+    const sums = Array.from({ length: 4 }, () => ({ x: 0, y: 0, count: 0 }));
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        if (frame[y * size + x] < 0.5) continue;
+        const s = sums[(y >= size / 2 ? 2 : 0) + (x >= size / 2 ? 1 : 0)];
+        s.x += x;
+        s.y += y;
+        s.count++;
+    }
+    if (sums.some(s => !s.count)) return null;
+    const centers = sums.map(s => [s.x / s.count, s.y / s.count]);
+    const distance = (a, b) => Math.hypot(centers[a][0] - centers[b][0], centers[a][1] - centers[b][1]);
+    const pixels = (distance(0, 1) + distance(2, 3) + distance(0, 2) + distance(1, 3)) / 4;
+    return { centers, pixels, mm: pixels * pixelUm / 1000 };
+}
+
 const axes = [-3, -1, 1, 3];
 export const ALL_ORDERS = [...ORDERS, ...axes.flatMap(p => axes
     .filter(q => Math.abs(p * q) > 1).map(q => [p, q]))];
@@ -72,25 +137,27 @@ export function relayLayout(expanded = false) {
 }
 
 // 匹配购物清单：MCX10613-B → LCCG25-1064-36 → 定做四孔光阑(Ø0.30 mm, 间距 1.00 mm) → MCX10608-B → 探测器
-export function paperLayout(point = true) {
+export function paperLayout(point = true, frontFocal = null) {
     const { wavelengthNm, l1, l2, diameter, grating, mask, ccd } = REFERENCE;
     const lambda = wavelengthNm / 1e6, period = 2 * grating.cellUm / 1000;
     const n = refractiveIndex('nbk7', wavelengthNm);
-    const f1 = l1.radius / (n - 1), f2 = l2.radius / (n - 1);
+    const referenceF = l1.radius / (n - 1);
+    const f1 = FRONT_FOCALS.includes(frontFocal) ? frontFocal : referenceF, f2 = l2.radius / (n - 1);
     const bfl1 = f1 - l1.ct / n, bfl2 = f2 - l2.ct / n;
-    const distance = 300;
+    const distance = frontFocal === null ? 300 : 2 * f1;
     const L = 1 / (1 / f1 - (point ? 1 / distance : 0));
     const pitch = mask.pitchMm, gap = pitch * period / (2 * lambda);
     const M = -f2 / L, pupil = -M * diameter;
     const image = f2 * (1 - M);
     const shear = 2 * lambda * f2 * (1 - gap / L) / period;
     const fringeUm = lambda * f2 / pitch * 1000;
+    const positions = [point ? -distance : -100, 0, L - gap, L, L + f2, L + f2 + image];
     return {
-        paper: true, point, pixelUm: ccd.pitchUm, lambda, n, diameter, f1, L, gap, f2, bfl1, bfl2, M, pupil, pitch, image,
+        paper: true, point, frontFocal, pixelUm: ccd.pitchUm, lambda, n, diameter, f1, L, gap, f2, bfl1, bfl2, M, pupil, pitch, image,
         shear, ratio: shear / pupil, fringeUm, samples: fringeUm / ccd.pitchUm,
         holeUm: mask.holeUm, direction: 1, period,
-        rails: cageLayout(point),
-        positions: [point ? -distance : -100, 0, L - gap, L, L + f2, L + f2 + image]
+        rails: frontFocal === null ? cageLayout(point) : presetCage(positions),
+        positions
     };
 }
 

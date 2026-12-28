@@ -95,6 +95,12 @@ export function createCageRelay(spec, layout) {
 
     // 平面朝内，机械中心对齐等效薄透镜位置；外包 SM1 标准透镜套筒（清单注明安装于 SM1 套筒中）。
     for (const [x, sign, lens] of [[front, -1, spec.l1], [rear, 1, spec.l2]]) {
+        if (x === front && layout.frontFocal) {
+            // 焦距预设仅定义近轴光学面，镜架沿用参考外形示意。
+            ring(x, bore, lens.od / 2 - 0.6, cage.thickness, anodized);
+            place(new T.CircleGeometry(mm(lens.od / 2 - 0.6), 64).rotateY(Math.PI / 2), glass, x);
+            continue;
+        }
         const profile = [new T.Vector2(0, 0), new T.Vector2(mm(lens.od / 2), 0)];
         for (let i = 48; i >= 0; i--) {
             const r = lens.od * i / 96;
@@ -109,6 +115,10 @@ export function createCageRelay(spec, layout) {
         // 压圈唇边细节（微距观察可辨识 SM1 套筒端面与镜片倒角边界）
         ring(x - sign * (tubeLen / 2 + 0.6), lens.od / 2 + 0.5, lens.od / 2 - 1.1, 1.2, anodized);
         ring(x + sign * (tubeLen / 2 + 0.6), lens.od / 2 + 0.5, lens.od / 2 - 1.1, 1.2, anodized);
+    }
+    // 标定时以薄片表示前镜出瞳的等效子孔径面。
+    if (layout.calibration) {
+        ring(front + spec.l1.ct / 2 + 0.2, spec.l1.od / 2, 0.15, 0.1, black);
     }
     const radius = grating.od / 2;
     const angle = Math.acos(1 - grating.cut / radius);

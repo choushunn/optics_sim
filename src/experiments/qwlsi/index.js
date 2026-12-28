@@ -1,5 +1,5 @@
 import { syncSliderFill, syncAllSliders } from '../../ui/controls.js';
-import { relayLayout, paperLayout } from './engine.js';
+import { relayLayout, paperLayout, calibrationFrame, measureShear } from './engine.js';
 import { buildRelayMarkup } from './template.js';
 import { RelayView } from './canvas-2d.js';
 import { CageScene } from './scene-3d.js';
@@ -13,7 +13,7 @@ export const QwlsiExperiment = {
 
     mount({ stage, uiRoot, windowManager, prefs }) {
         let scene, layout;
-        const state = { scheme: 1, open: 0, pattern: 0, point: 0, mode: 0, order: -1, zoom: 14, follow: 0 };
+        const state = { scheme: 1, front: 75, open: 0, calibration: 0, pattern: 0, point: 1, mode: 0, order: -1, zoom: 14, follow: 0 };
         uiRoot.innerHTML = buildRelayMarkup();
         windowManager.bindRoot(uiRoot);
         let view = new RelayView(uiRoot);
@@ -158,10 +158,20 @@ export const QwlsiExperiment = {
                 }
                 view = new RelayView(uiRoot);
             }
-            if (!scene || switched || layout.open !== Boolean(state.open) || (paper ? layout.point !== Boolean(state.point) : layout.expanded !== Boolean(state.mode))) {
+            if (!scene || switched || layout.open !== Boolean(state.open) || layout.calibration !== Boolean(state.calibration) || (paper ? layout.point !== Boolean(state.point) || layout.frontFocal !== (state.front || null) : layout.expanded !== Boolean(state.mode))) {
                 scene?.destroy();
-                layout = paper ? paperLayout(Boolean(state.point)) : relayLayout(Boolean(state.mode));
+                layout = paper ? paperLayout(Boolean(state.point), state.front || null) : relayLayout(Boolean(state.mode));
                 layout.open = Boolean(state.open);
+                layout.calibration = Boolean(state.calibration);
+                const refLens = uiRoot.querySelector('[data-bom-key="l1"] [data-bom-reference]');
+                const presetLens = uiRoot.querySelector('[data-bom-preset]');
+                if (refLens && presetLens) {
+                    refLens.hidden = Boolean(layout.frontFocal);
+                    presetLens.hidden = !layout.frontFocal;
+                    presetLens.querySelector('[data-front-title]').textContent = '前镜 · f₁ = ' + layout.f1 + ' mm';
+                }
+                const measured = layout.calibration
+                    ? measureShear(calibrationFrame(layout, -1, 768), 768, layout.pixelUm) : null;
                 const { rails } = layout;
                 uiRoot.querySelector('#qw-plates').textContent = 'CP33T/M × ' + (rails.brace === null ? 6 : 7);
                 uiRoot.querySelector('#qw-rods').textContent = '4 组 ' + rails.rods + ' · 每组 ' + (rails.end - rails.start).toFixed(1) + ' mm';
@@ -181,7 +191,10 @@ export const QwlsiExperiment = {
                 uiRoot.querySelector('#qw-hole').textContent = layout.open ? '全开' : 'Ø' + layout.holeUm + ' μm';
                 uiRoot.querySelector('#qw-results').innerHTML = [
                     ['前镜照明直径', layout.diameter + ' mm'],
-                    ['f₁ / BFL₁ (1064)', layout.f1.toFixed(2) + ' / ' + layout.bfl1.toFixed(2) + ' mm'],
+                    ['f₁ (1064)', layout.f1.toFixed(2) + ' mm'],
+                    ...(layout.frontFocal ? [] : [['BFL₁ (参考)', layout.bfl1.toFixed(2) + ' mm']]),
+                    ['光源至前镜', layout.point ? (-layout.positions[0]).toFixed(2) + ' mm' : '平面波'],
+                    ...(layout.point ? [['光源至 CCD', (layout.positions[5] - layout.positions[0]).toFixed(2) + ' mm']] : []),
                     ['f₂ / BFL₂ (1064)', layout.f2.toFixed(2) + ' / ' + layout.bfl2.toFixed(2) + ' mm'],
                     ...(paper ? [['光栅至焦面', layout.gap.toFixed(3) + ' mm']] : []),
                     [layout.open ? '一级焦斑间距' : '四孔中心距', layout.pitch.toFixed(3) + ' mm'],
@@ -190,7 +203,11 @@ export const QwlsiExperiment = {
                     ['后镜至感光面', layout.image.toFixed(2) + ' mm'],
                     ['单束瞳像直径', layout.pupil.toFixed(3) + ' mm'],
                     ['X / Y 剪切', layout.shear.toFixed(3) + ' mm · ' + (100 * layout.ratio).toFixed(1) + '%'],
-                    ['条纹周期', layout.fringeUm.toFixed(2) + ' μm · ' + layout.samples.toFixed(1) + ' px']
+                    ['条纹周期', layout.fringeUm.toFixed(2) + ' μm · ' + layout.samples.toFixed(1) + ' px'],
+                    ...(layout.calibration ? [
+                        ['出瞳子孔径', 'Ø0.30 mm'],
+                        ['质心距均值', measured ? measured.pixels.toFixed(2) + ' px · ' + measured.mm.toFixed(3) + ' mm' : '未检出四斑']
+                    ] : [])
                 ].map(([k, v]) => `<div class="flex justify-between">${k}<span class="text-[#5eead4]">${v}</span></div>`).join('');
             }
             scene.select(state.order);
@@ -226,7 +243,14 @@ export const QwlsiExperiment = {
             else for (const key of Object.keys(state)) {
                 if (d[key] === undefined) continue;
                 state[key] = Number(d[key]);
-                if (key === 'open') state.order = -1;
+                if (key === 'open') {
+                    state.order = -1;
+                    if (state.open) state.calibration = 0;
+                }
+                if (key === 'calibration' && state.calibration) {
+                    state.open = 0;
+                    state.order = -1;
+                }
                 render();
             }
         }
@@ -247,7 +271,7 @@ export const QwlsiExperiment = {
             onLightChange() { scene.sync(prefs); },
             reset() {
                 Object.assign(roi, { pane: 2, x: 0.5, y: 0.5 });
-                Object.assign(state, { scheme: 1, open: 0, pattern: 0, point: 0, mode: 0, order: -1, zoom: 14, follow: 0 });
+                Object.assign(state, { scheme: 1, front: 75, open: 0, calibration: 0, pattern: 0, point: 1, mode: 0, order: -1, zoom: 14, follow: 0 });
                 render();
                 scene.sync(prefs);
                 focus('iso');

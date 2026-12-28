@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { REFERENCE, paperLayout, relayLayout, spotIntensity, interferogram, ALL_ORDERS, ORDERS } from '../src/experiments/qwlsi/engine.js';
+import { REFERENCE, paperLayout, relayLayout, spotIntensity, interferogram, ALL_ORDERS, ORDERS, subapertureImages, calibrationFrame, measureShear } from '../src/experiments/qwlsi/engine.js';
 
 function near(value, expected, tol = 0.005) {
     assert.ok(Math.abs(value - expected) < tol, `${value} / ${expected}`);
@@ -109,3 +109,37 @@ for (const layout of [relayLayout(), relayLayout(true), paperLayout(false), pape
     assert.ok(start >= -750 && end <= 750);
 }
 console.log('Continuous cage coverage OK');
+
+for (const layout of [paperLayout(true), paperLayout(false), relayLayout()]) {
+    const images = subapertureImages(layout);
+    near(images[1].x - images[0].x, layout.direction * layout.shear, 1e-10);
+    near(images[0].y - images[2].y, layout.direction * layout.shear, 1e-10);
+    near(images[0].radius * 2, Math.abs(layout.M) * 0.30, 1e-10);
+    const frame = calibrationFrame(layout, -1, 1792);
+    assert.ok(frame.every(v => Number.isFinite(v) && v >= 0 && v <= 1));
+    assert.ok(frame.some(v => v === 1));
+    const single = calibrationFrame(layout, 0, 1792);
+    assert.ok(single.reduce((a, b) => a + b, 0) < frame.reduce((a, b) => a + b, 0));
+    const measured = measureShear(frame, 1792, layout.pixelUm);
+    near(measured.mm, layout.shear, layout.pixelUm / 1000);
+    assert.equal(measureShear(single, 1792, layout.pixelUm), null);
+}
+console.log('Subaperture calibration OK');
+
+for (const focal of [60, 75, 100]) for (const point of [false, true]) {
+    const layout = paperLayout(point, focal);
+    near(layout.f1, focal, 1e-10);
+    if (point) {
+        near(layout.positions[0], -2 * focal, 1e-10);
+        near(layout.L, 2 * focal, 1e-10);
+    }
+    near(layout.gap, 33.835, 0.0005);
+    const { start, end, brace, segments } = layout.rails;
+    assert.ok(start < layout.positions[0] - 12.7 && end > layout.positions[5] + 12.7);
+    assert.ok(layout.positions.every(x => Math.abs(x - brace) >= 20));
+    near(end - start, segments[0] + segments[1], 1e-10);
+    assert.ok(start >= -750 && end <= 750);
+    assert.ok(Number.isFinite(layout.shear) && layout.shear > 0);
+    assert.ok(calibrationFrame(layout, -1, 768).every(Number.isFinite));
+}
+console.log('Front focal presets OK');

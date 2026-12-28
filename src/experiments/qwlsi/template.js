@@ -35,12 +35,16 @@ export function buildRelayMarkup(paper = true) {
     </div>`;
     const controls = `
         <div class="ios-section-label">光路布局 · 1064 nm（清单匹配主光路）</div>
-        ${choices('scheme', [[1, '出瞳共轭成像 · 清单'], [0, '光栅前置 · 理论对比']])}
+        ${choices('scheme', [[1, '出瞳共轭成像'], [0, '光栅前置 · 理论对比']])}
+        ${paper ? '<div class="ios-section-label">前镜有效焦距 · 1064 nm 理想模型</div>' +
+            choices('front', [[60, '60'], [75, '75'], [100, '100'], [0, '原清单']]) : ''}
         <div class="ios-section-label">入射光</div>
         ${paper ? choices('point', [[0, '准直光 · 共焦 f₁+f₂'], [1, '−300 mm 点光源']]) :
             choices('mode', [[0, '准直光 Ø10 mm'], [1, '扩束 Ø15 mm']])}
         <div class="ios-section-label">焦面光阑</div>
         ${choices('open', [[0, '四孔选级'], [1, '移除光阑']])}
+        <div class="ios-section-label">出瞳观测</div>
+        ${choices('calibration', [[0, '干涉'], [1, '子孔径标定']])}
         <div class="ios-section-label">级次检查 · A–D 单束</div>
         ${choices('order', [[-1, '全部'], [0, 'A'], [1, 'B'], [2, 'C'], [3, 'D']])}
         ${choices('pattern', [[0, '光阑前后'], [1, '棋盘相位']])}
@@ -78,8 +82,9 @@ export function buildRelayMarkup(paper = true) {
     ].sort(([a], [b]) => {
         const rank = key => key === "iso" ? 6 : (paper ? PAPER_STATIONS : STATIONS).findIndex(([id]) => id === key);
         return rank(a) - rank(b);
-    }).map(([key, title, desc]) => `<div class="flex gap-3 py-2 border-b border-white/10 items-center">
-        <div class="flex-1"><strong class="text-white">${title}</strong><p class="text-white/60">${desc}</p></div>
+    }).map(([key, title, desc]) => `<div class="flex gap-3 py-2 border-b border-white/10 items-center" data-bom-key="${key}">
+        <div class="flex-1"><div data-bom-reference><strong class="text-white">${title}</strong><p class="text-white/60">${desc}</p></div>
+        ${key === 'l1' ? '<div data-bom-preset hidden><strong class="text-white" data-front-title></strong><p class="text-white/60">理想薄透镜 · 实际型号、孔径与镀膜待核实 · 镜架为示意</p></div>' : ''}</div>
         <button data-focus="${key}" class="ios-bar-btn">聚焦</button>
     </div>`).join('');
     const theory = `<div class="space-y-3">
@@ -89,6 +94,8 @@ export function buildRelayMarkup(paper = true) {
         <p>由于定做光阑孔径为 Ø0.30 mm（半径 150 μm，占 1.00 mm 孔距的 30%），远大于单束 Airy 焦斑，因此 ±1 级目标斑几乎无损通过、装调容差宽松；同时相邻 ±3 级距最近孔心仍有 1.00 mm，仍被有效遮挡。</p>
         <p>L 为前镜至光阑距离。M = −f₂/L，双向剪切 ${paper ? 's = 2λf₂(1−l/L)/P' : 's = 2λd|M|/P'}，轴向条纹周期 T = λf₂/p。探测面按理想棋盘级次系数对移位圆瞳相干叠加，全景按 8 × 8 像元平均，局部放大保留原生像元采样。</p>
         <p>实测标定时，在前镜出瞳引入小孔，沿行列测子孔像质心距并乘像元尺寸。单帧复原需提取二维傅里叶双向侧带、移频、逆变换，在共同有效区展开相位并乘 λ/(2π) 得到光程差（nm）。</p>
+        <p>朱文华等论文图 2 使用点源经被测透镜形成球面波。图 4 的 Ø0.30 mm 子孔径置于被测出瞳，和焦面四孔选级光阑独立。标定视图采用出瞳共轭面的几何成像近似，忽略衍射和像差；相邻子孔径像的行列质心距为剪切量。</p>
+        <p>60、75、100 mm 为 1064 nm 下的理想前镜有效焦距。点源模式取 2f₁，准直模式取无穷远物距。原清单选项保留原镜片色散与 300 mm 点源距离。预设镜片以平面示意，实际镜片型号、主平面与像差需另行核对。</p>
     </div>`;
 
     return `<header class="fixed flex">

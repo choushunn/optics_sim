@@ -1,4 +1,4 @@
-import { ALL_ORDERS, spotIntensity, interferogram } from './engine.js';
+import { ALL_ORDERS, spotIntensity, interferogram, calibrationFrame } from './engine.js';
 
 export class RelayView {
     constructor(root) {
@@ -76,7 +76,10 @@ export class RelayView {
         const size = 224, bin = 8;
         this.fields = [pattern ? 0.288 : layout.pitch * 4, layout.pitch * 4, size * bin * layout.pixelUm / 1000];
         detector.canvas.width = detector.canvas.height = size;
-        const data = this.pixels = interferogram(layout, order, size * bin);
+        const data = this.pixels = layout.calibration
+            ? calibrationFrame(layout, order, size * bin)
+            : interferogram(layout, order, size * bin);
+        this.panes[2].title = layout.calibration ? '子孔径像' : '干涉光强';
         const frame = detector.createImageData(size, size);
         for (let i = 0; i < size * size; i++) {
             const start = (Math.floor(i / size) * size * bin + i % size) * bin;
