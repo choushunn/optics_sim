@@ -2,7 +2,7 @@
  * 深模块：LabStage — 通用全屏 3D 光学实验室舞台 (1:1 SI 米制)
  * 支持「实验室环境 (lab)」与「开放式 (open)」双方案零重建切换 + 暗室/亮室照明 + 防穿墙轨道相机
  */
-import { BENCH_METRICS } from '../core/catalog.js';
+import { BENCH_METRICS, LASER_SPECS } from '../core/catalog.js';
 import { createOpticalTable } from './hardware/table.js';
 import { createOpenEnvironment, createLabRoomEnvironment } from './environment.js';
 
@@ -133,6 +133,7 @@ export class LabStage {
         this._boundResize = () => this.resize();
         this._laptopFeed = null;
         this._lastLaptopSync = 0;
+        this._lightTransition = null;
 
         // 轨道相机默认位于光学台前侧约 1.18 m 处（真实人眼站立观察距离）
         const THREE = window.THREE;
@@ -230,7 +231,7 @@ export class LabStage {
             window.addEventListener('resize', this._boundResize);
 
             this.setEnvironmentMode(this.envMode);
-            this.setLightMode('dark');
+            this.setLightMode('dark', { immediate: true });
             this.ready = true;
             this._startLoop();
             return true;
@@ -276,67 +277,233 @@ export class LabStage {
         }
     }
 
-    setLightMode(mode) {
+    setLightMode(mode, { immediate = false, durationMs = 650 } = {}) {
         this.lightMode = mode === 'bright' ? 'bright' : 'dark';
-        this.applyLighting();
+        this.applyLighting({ immediate, durationMs });
     }
 
-    setDarkIntensity(intensity) {
+    setDarkIntensity(intensity, { immediate = true, durationMs = 360 } = {}) {
         this.darkIntensity = Math.max(0, Math.min(1, Number(intensity)));
-        this.applyLighting();
+        this.applyLighting({ immediate, durationMs });
     }
 
-    setBrightPreset(presetKey) {
+    setBrightPreset(presetKey, { immediate = false, durationMs = 450 } = {}) {
         if (LAB_LIGHT_PRESETS[presetKey]) {
             this.brightPreset = presetKey;
-            this.applyLighting();
+            this.applyLighting({ immediate, durationMs });
         }
     }
 
-    applyLighting() {
+    _computeLightTarget() {
         const isDark = this.lightMode === 'dark';
         const d = this.darkIntensity;
         const preset = LAB_LIGHT_PRESETS[this.brightPreset] || LAB_LIGHT_PRESETS.amber580;
-        document.body.classList.toggle('lab-bright', !isDark);
-
-        const envConfig = { mode: this.lightMode, darkIntensity: d, preset };
-        if (this.openEnv) this.openEnv.setLightMode(envConfig);
-        if (this.labEnv) this.labEnv.setLightMode(envConfig);
-
-        if (!this.scene || !this.lights.ambient) return;
 
         if (isDark) {
-            // 纯暗室杂散光抑制：0% 为极暗消光激光对准工况（顶灯完全关闭、极低环境底光）-> 100% 柔光刻度读数
             const bgR = Math.round(1 + d * 16);
             const bgG = Math.round(2 + d * 20);
             const bgB = Math.round(4 + d * 28);
             const bgHex = (bgR << 16) | (bgG << 8) | bgB;
-            this.scene.background.setHex(bgHex);
-            this.scene.fog.color.setHex(bgHex);
-
-            this.lights.ambient.color.setHex(0x475569);
-            this.lights.key.color.setHex(0xcbd5e1);
-            this.lights.rim.color.setHex(0x38bdf8);
-            this.lights.overhead.color.setHex(0xf8fafc);
-
-            this.lights.ambient.intensity = 0.05 + d * 1.18;
-            this.lights.key.intensity = 0.10 + d * 1.48;
-            this.lights.rim.intensity = 0.05 + d * 0.78;
-            this.lights.overhead.intensity = d * 0.65;
-        } else {
-            this.scene.background.setHex(preset.bgHex);
-            this.scene.fog.color.setHex(preset.bgHex);
-
-            this.lights.ambient.color.setHex(preset.ambientHex);
-            this.lights.key.color.setHex(preset.keyHex);
-            this.lights.rim.color.setHex(preset.rimHex);
-            this.lights.overhead.color.setHex(preset.overheadHex);
-
-            this.lights.ambient.intensity = preset.ambientInt;
-            this.lights.key.intensity = preset.keyInt;
-            this.lights.rim.intensity = 0.72;
-            this.lights.overhead.intensity = preset.overheadInt;
+            return {
+                bgHex,
+                ambientHex: 0x475569,
+                keyHex: 0xcbd5e1,
+                rimHex: 0x38bdf8,
+                overheadHex: 0xf8fafc,
+                ambientInt: 0.05 + d * 1.18,
+                keyInt: 0.10 + d * 1.48,
+                rimInt: 0.05 + d * 0.78,
+                overheadInt: d * 0.65,
+                brightBlend: 0.0,
+                darkIntensity: d,
+                preset
+            };
         }
+        return {
+            bgHex: preset.bgHex,
+            ambientHex: preset.ambientHex,
+            keyHex: preset.keyHex,
+            rimHex: preset.rimHex,
+            overheadHex: preset.overheadHex,
+            ambientInt: preset.ambientInt,
+            keyInt: preset.keyInt,
+            rimInt: 0.72,
+            overheadInt: preset.overheadInt,
+            brightBlend: 1.0,
+            darkIntensity: d,
+            preset
+        };
+    }
+
+    _applyLightSnapshot(snap) {
+        if (this.openEnv) {
+            this.openEnv.setLightMode({
+                mode: snap.brightBlend >= 0.5 ? 'bright' : 'dark',
+                brightBlend: snap.brightBlend,
+                darkIntensity: snap.darkIntensity,
+                preset: snap.preset
+            });
+        }
+        if (this.labEnv) {
+            this.labEnv.setLightMode({
+                mode: snap.brightBlend >= 0.5 ? 'bright' : 'dark',
+                brightBlend: snap.brightBlend,
+                darkIntensity: snap.darkIntensity,
+                preset: snap.preset
+            });
+        }
+        if (!this.scene || !this.lights.ambient) return;
+
+        this.scene.background.copy(snap.bg);
+        this.scene.fog.color.copy(snap.bg);
+        this.lights.ambient.color.copy(snap.ambientColor);
+        this.lights.key.color.copy(snap.keyColor);
+        this.lights.rim.color.copy(snap.rimColor);
+        this.lights.overhead.color.copy(snap.overheadColor);
+
+        this.lights.ambient.intensity = snap.ambientInt;
+        this.lights.key.intensity = snap.keyInt;
+        this.lights.rim.intensity = snap.rimInt;
+        this.lights.overhead.intensity = snap.overheadInt;
+    }
+
+    applyLighting({ immediate = false, durationMs = 650 } = {}) {
+        const THREE = window.THREE;
+        const isDark = this.lightMode === 'dark';
+        document.body.classList.toggle('lab-bright', !isDark);
+
+        const target = this._computeLightTarget();
+        if (!THREE || !this.scene || !this.lights.ambient) {
+            const envConfig = { mode: this.lightMode, brightBlend: target.brightBlend, darkIntensity: target.darkIntensity, preset: target.preset };
+            if (this.openEnv) this.openEnv.setLightMode(envConfig);
+            if (this.labEnv) this.labEnv.setLightMode(envConfig);
+            return;
+        }
+
+        if (!this._lightTransition) {
+            this._lightTransition = {
+                active: false,
+                startTime: 0,
+                durationMs: 650,
+                from: {
+                    bg: new THREE.Color(target.bgHex),
+                    ambientColor: new THREE.Color(target.ambientHex),
+                    keyColor: new THREE.Color(target.keyHex),
+                    rimColor: new THREE.Color(target.rimHex),
+                    overheadColor: new THREE.Color(target.overheadHex),
+                    ambientInt: target.ambientInt,
+                    keyInt: target.keyInt,
+                    rimInt: target.rimInt,
+                    overheadInt: target.overheadInt,
+                    brightBlend: target.brightBlend,
+                    darkIntensity: target.darkIntensity
+                },
+                to: {
+                    bg: new THREE.Color(target.bgHex),
+                    ambientColor: new THREE.Color(target.ambientHex),
+                    keyColor: new THREE.Color(target.keyHex),
+                    rimColor: new THREE.Color(target.rimHex),
+                    overheadColor: new THREE.Color(target.overheadHex),
+                    ambientInt: target.ambientInt,
+                    keyInt: target.keyInt,
+                    rimInt: target.rimInt,
+                    overheadInt: target.overheadInt,
+                    brightBlend: target.brightBlend,
+                    darkIntensity: target.darkIntensity,
+                    preset: target.preset
+                },
+                cur: {
+                    bg: new THREE.Color(target.bgHex),
+                    ambientColor: new THREE.Color(target.ambientHex),
+                    keyColor: new THREE.Color(target.keyHex),
+                    rimColor: new THREE.Color(target.rimHex),
+                    overheadColor: new THREE.Color(target.overheadHex),
+                    ambientInt: target.ambientInt,
+                    keyInt: target.keyInt,
+                    rimInt: target.rimInt,
+                    overheadInt: target.overheadInt,
+                    brightBlend: target.brightBlend,
+                    darkIntensity: target.darkIntensity,
+                    preset: target.preset
+                }
+            };
+        }
+
+        const lt = this._lightTransition;
+        if (immediate || durationMs <= 0) {
+            lt.active = false;
+            lt.cur.bg.setHex(target.bgHex);
+            lt.cur.ambientColor.setHex(target.ambientHex);
+            lt.cur.keyColor.setHex(target.keyHex);
+            lt.cur.rimColor.setHex(target.rimHex);
+            lt.cur.overheadColor.setHex(target.overheadHex);
+            lt.cur.ambientInt = target.ambientInt;
+            lt.cur.keyInt = target.keyInt;
+            lt.cur.rimInt = target.rimInt;
+            lt.cur.overheadInt = target.overheadInt;
+            lt.cur.brightBlend = target.brightBlend;
+            lt.cur.darkIntensity = target.darkIntensity;
+            lt.cur.preset = target.preset;
+            this._applyLightSnapshot(lt.cur);
+            return;
+        }
+
+        // 从当前插值状态平滑过渡至新目标（中途再次切换也不会跳变）
+        lt.from.bg.copy(lt.cur.bg);
+        lt.from.ambientColor.copy(lt.cur.ambientColor);
+        lt.from.keyColor.copy(lt.cur.keyColor);
+        lt.from.rimColor.copy(lt.cur.rimColor);
+        lt.from.overheadColor.copy(lt.cur.overheadColor);
+        lt.from.ambientInt = lt.cur.ambientInt;
+        lt.from.keyInt = lt.cur.keyInt;
+        lt.from.rimInt = lt.cur.rimInt;
+        lt.from.overheadInt = lt.cur.overheadInt;
+        lt.from.brightBlend = lt.cur.brightBlend;
+        lt.from.darkIntensity = lt.cur.darkIntensity;
+
+        lt.to.bg.setHex(target.bgHex);
+        lt.to.ambientColor.setHex(target.ambientHex);
+        lt.to.keyColor.setHex(target.keyHex);
+        lt.to.rimColor.setHex(target.rimHex);
+        lt.to.overheadColor.setHex(target.overheadHex);
+        lt.to.ambientInt = target.ambientInt;
+        lt.to.keyInt = target.keyInt;
+        lt.to.rimInt = target.rimInt;
+        lt.to.overheadInt = target.overheadInt;
+        lt.to.brightBlend = target.brightBlend;
+        lt.to.darkIntensity = target.darkIntensity;
+        lt.to.preset = target.preset;
+
+        lt.startTime = performance.now();
+        lt.durationMs = durationMs;
+        lt.active = true;
+    }
+
+    _stepLightTransition(now) {
+        const lt = this._lightTransition;
+        if (!lt || !lt.active) return;
+        const rawT = Math.max(0, Math.min(1, (now - lt.startTime) / lt.durationMs));
+        // 平滑三次缓动（模拟真实洁净室灯管点亮与暗室人眼暗适应）
+        const t = rawT < 0.5
+            ? 4 * rawT * rawT * rawT
+            : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+        lt.cur.bg.lerpColors(lt.from.bg, lt.to.bg, t);
+        lt.cur.ambientColor.lerpColors(lt.from.ambientColor, lt.to.ambientColor, t);
+        lt.cur.keyColor.lerpColors(lt.from.keyColor, lt.to.keyColor, t);
+        lt.cur.rimColor.lerpColors(lt.from.rimColor, lt.to.rimColor, t);
+        lt.cur.overheadColor.lerpColors(lt.from.overheadColor, lt.to.overheadColor, t);
+
+        lt.cur.ambientInt = lt.from.ambientInt + (lt.to.ambientInt - lt.from.ambientInt) * t;
+        lt.cur.keyInt = lt.from.keyInt + (lt.to.keyInt - lt.from.keyInt) * t;
+        lt.cur.rimInt = lt.from.rimInt + (lt.to.rimInt - lt.from.rimInt) * t;
+        lt.cur.overheadInt = lt.from.overheadInt + (lt.to.overheadInt - lt.from.overheadInt) * t;
+        lt.cur.brightBlend = lt.from.brightBlend + (lt.to.brightBlend - lt.from.brightBlend) * t;
+        lt.cur.darkIntensity = lt.from.darkIntensity + (lt.to.darkIntensity - lt.from.darkIntensity) * t;
+        lt.cur.preset = lt.to.preset;
+
+        this._applyLightSnapshot(lt.cur);
+        if (rawT >= 1) lt.active = false;
     }
 
     setLaserLight(colorHex, transmissionRatio = 1.0, position = null) {
@@ -349,6 +516,20 @@ export class LabStage {
         }
         const base = this.lightMode === 'dark' ? (0.05 - this.darkIntensity * 0.02) : 0.03;
         this.lights.laser.intensity = base * (0.35 + 0.65 * transmissionRatio);
+
+        // 实时同步洁净间台式 Thorlabs PM100D 功率计读数（严格依据真实激光器标称功率）
+        if (this.labEnv && this.labEnv.updatePowerMeter) {
+            let spec = LASER_SPECS.red;
+            if (colorHex === 0x30d158) spec = LASER_SPECS.green;
+            else if (colorHex === 0x0a84ff) spec = LASER_SPECS.blue;
+            else if (colorHex === 0xf8fafc || colorHex === 0xe2e8f0) spec = LASER_SPECS.white;
+            const t = Math.max(0, Math.min(1, Number(transmissionRatio) || 0));
+            this.labEnv.updatePowerMeter({
+                wavelengthNm: spec.wavelengthNm,
+                powerMw: spec.powerMw * t,
+                rangeMw: 5.0
+            });
+        }
     }
 
     setCameraTarget({ theta, phi, radius, center }) {
@@ -522,6 +703,7 @@ export class LabStage {
             this.camera.position.set(camX, camY, camZ);
             this.camera.lookAt(o.target);
 
+            this._stepLightTransition(performance.now());
             this._tickCallbacks.forEach(cb => cb());
             this.refreshLaptopDisplay(false);
             this.renderer.render(this.scene, this.camera);

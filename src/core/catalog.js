@@ -29,10 +29,131 @@ export const BENCH_METRICS = Object.freeze({
 
 export const WAVELENGTHS = Object.freeze({
     red:   { nm: 632.8, shortLabel: '632.8 nm', name: '632.8 nm (He-Ne)',  hex: 0xff3b30, css: '#ff453a', r: 1.0,  g: 0.22, b: 0.18 },
-    green: { nm: 532.0, shortLabel: '532.0 nm', name: '532.0 nm (Nd:YAG)', hex: 0x30d158, css: '#30d158', r: 0.15, g: 1.0,  b: 0.35 },
+    green: { nm: 532.0, shortLabel: '532.0 nm', name: '532.0 nm (DPSS)',   hex: 0x30d158, css: '#30d158', r: 0.15, g: 1.0,  b: 0.35 },
     blue:  { nm: 450.0, shortLabel: '450.0 nm', name: '450.0 nm (Diode)',  hex: 0x0a84ff, css: '#0a84ff', r: 0.22, g: 0.55, b: 1.0  },
     gray:  { nm: 550.0, shortLabel: '灰度',     name: '宽带灰度',           hex: 0xe2e8f0, css: '#e2e8f0', r: 1.0,  g: 1.0,  b: 1.0  }
 });
+
+/**
+ * 真实光电器件厂商标准激光光源目录（严格溯源官方产品手册）
+ * - red   : Edmund Optics #62-717 (Lumentum 1107P He-Ne) + #11-386 高压电源 + #55-577 5X 扩束镜
+ * - green : Thorlabs CPS532 (532 nm DPSS 准直模块) + DS5 5 VDC 驱动器
+ * - blue  : Thorlabs CPS450 (450 nm 半导体激光二极管模块) + DS5 5 VDC 驱动器
+ * - white : Thorlabs SLS201L + RC08FC-P01 宽带光纤准直白光光源
+ */
+export const LASER_SPECS = Object.freeze({
+    red: Object.freeze({
+        key: 'red',
+        type: 'hene',
+        vendor: 'Edmund Optics / Lumentum',
+        model: 'EO #62-717 (1107P)',
+        psuModel: 'EO #11-386',
+        wavelengthNm: 632.8,
+        powerMw: 0.8,                  // 0.8 mW min CW (TEM00)
+        safetyClass: 'Class 3R',       // IEC 60825-1 / GB 7247.1 (CDRH Class IIIa)
+        rawBeamDiamMm: 0.48,           // 1/e² 原始光束直径 0.48 mm
+        divergenceMrad: 1.70,          // 全角发散角 1.70 mrad
+        polarization: '500:1 线偏振',
+        polarizationRatio: 500,
+        coherenceLengthMm: 300.0,      // 多纵模 He-Ne 典型相干长度 ~30 cm
+        housingDiamMm: 31.6,
+        housingLenMm: 177.8,
+        psuDimsMm: [228.6, 139.7, 60.5], // 9.00 × 5.50 × 2.38 in
+        expanderModel: 'EO #55-577 (5X)',
+        expanderMag: 5.0
+    }),
+    green: Object.freeze({
+        key: 'green',
+        type: 'dpss',
+        vendor: 'Thorlabs',
+        model: 'Thorlabs CPS532',
+        psuModel: 'Thorlabs DS5 (5V DC)',
+        wavelengthNm: 532.0,
+        powerMw: 4.5,                  // 4.5 mW typical CW (4–5 mW)
+        safetyClass: 'Class 3R',       // IEC 60825-1 / GB 7247.1 (≤ 5 mW)
+        rawBeamDiamMm: 3.50,           // 准直圆光斑 Ø3.5 mm
+        divergenceMrad: 0.50,          // 全角发散角 ~0.50 mrad
+        polarization: '3:1 线偏振 (~5 dB)',
+        polarizationRatio: 3,
+        coherenceLengthMm: 200.0,
+        housingDiamMm: 11.0,
+        housingLenMm: 72.8,
+        psuDimsMm: [86.0, 52.0, 32.0],
+        expanderModel: 'EO #55-577 (5X)',
+        expanderMag: 5.0
+    }),
+    blue: Object.freeze({
+        key: 'blue',
+        type: 'diode',
+        vendor: 'Thorlabs',
+        model: 'Thorlabs CPS450',
+        psuModel: 'Thorlabs DS5 (5V DC)',
+        wavelengthNm: 450.0,
+        powerMw: 4.5,                  // 4.5 mW typical CW (4 mW min)
+        safetyClass: 'Class 3R',       // IEC 60825-1 / GB 7247.1 (≤ 5 mW)
+        rawBeamDiamMm: 1.80,           // 椭圆光斑 3.2 × 1.0 mm 等效几何平均 Ø1.80 mm
+        divergenceMrad: 1.50,          // 全角发散角 ≤1.50 mrad
+        polarization: '316:1 线偏振 (25 dB)',
+        polarizationRatio: 316,
+        coherenceLengthMm: 4.0,        // 宽线宽多纵模半导体 LD
+        housingDiamMm: 11.0,
+        housingLenMm: 40.0,
+        psuDimsMm: [86.0, 52.0, 32.0],
+        expanderModel: 'EO #55-577 (5X)',
+        expanderMag: 5.0
+    }),
+    white: Object.freeze({
+        key: 'white',
+        type: 'broadband',
+        vendor: 'Thorlabs',
+        model: 'SLS201L + RC08FC-P01',
+        psuModel: 'SLS201L 稳压电源',
+        wavelengthNm: 550.0,
+        powerMw: 3.2,
+        safetyClass: 'Class 1',
+        rawBeamDiamMm: 8.50,           // RC08FC 反射准直器出射 Ø8.5 mm
+        divergenceMrad: 0.60,
+        polarization: '非偏振 (1:1)',
+        polarizationRatio: 1,
+        coherenceLengthMm: 0.0022,     // 连续白光相干长度 ~2.2 µm
+        housingDiamMm: 25.4,
+        housingLenMm: 58.0,
+        psuDimsMm: [110.0, 75.0, 42.0],
+        expanderModel: 'RC08FC-P01 准直器',
+        expanderMag: 1.0
+    })
+});
+
+export function getLaserSpec(wavelengthKey = 'red') {
+    if (wavelengthKey === 'hene') return LASER_SPECS.red;
+    if (wavelengthKey === 'gray') return LASER_SPECS.white;
+    return LASER_SPECS[wavelengthKey] || LASER_SPECS.red;
+}
+
+/**
+ * 计算扩束后高斯光束在传播距离 z (mm) 处的 1/e² 直径、发散角与瑞利长度
+ */
+export function computeExpandedBeam(wavelengthKey = 'red', expanderMag = null, distanceMm = 0) {
+    const spec = getLaserSpec(wavelengthKey);
+    const mag = Math.max(1, Number(expanderMag ?? spec.expanderMag) || 1);
+    const d0Mm = spec.rawBeamDiamMm * mag;
+    const divMrad = spec.divergenceMrad / mag;
+    const w0Mm = d0Mm * 0.5;
+    const halfAngleRad = (divMrad * 1e-3) * 0.5;
+    const lambdaMm = spec.wavelengthNm * 1e-6;
+    const rayleighMm = (Math.PI * w0Mm * w0Mm) / lambdaMm;
+    const zMm = Math.max(0, Number(distanceMm) || 0);
+    const wAtZMm = Math.sqrt(w0Mm * w0Mm + Math.pow(halfAngleRad * zMm, 2));
+    return {
+        spec,
+        expanderMag: mag,
+        d0Mm,
+        divMrad,
+        rayleighMm,
+        beamDiameterMm: wAtZMm * 2,
+        beamRadiusMm: wAtZMm
+    };
+}
 
 /**
  * Edmund Optics TECHSPEC® 标准消色差透镜与光机镜座目录（真实毫米外径与厚度）

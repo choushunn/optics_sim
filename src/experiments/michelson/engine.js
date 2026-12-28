@@ -2,6 +2,7 @@
  * 迈克尔逊干涉仪纯物理仿真引擎 (MichelsonEngine)
  * 严格零 DOM / 零 Three.js 依赖，支持等倾圆环、等厚直纹、钠双线拍频与白光多光谱干涉
  */
+import { LASER_SPECS } from '../../core/catalog.js';
 
 export const MICHELSON_SOURCES = Object.freeze({
     hene: {
@@ -9,8 +10,9 @@ export const MICHELSON_SOURCES = Object.freeze({
         label: 'He-Ne',
         shortLabel: '632.8 nm',
         name: '632.8 nm He-Ne 激光',
-        lambdaNm: 632.8,
-        coherenceMm: 300.0,
+        lambdaNm: LASER_SPECS.red.wavelengthNm,
+        coherenceMm: LASER_SPECS.red.coherenceLengthMm,
+        powerMw: LASER_SPECS.red.powerMw,
         hex: 0xff3b30,
         css: '#ff453a',
         rgb: [1.0, 0.22, 0.18],
@@ -21,9 +23,10 @@ export const MICHELSON_SOURCES = Object.freeze({
         id: 'green',
         label: '532',
         shortLabel: '532.0 nm',
-        name: '532.0 nm Nd:YAG 激光',
-        lambdaNm: 532.0,
-        coherenceMm: 200.0,
+        name: '532.0 nm DPSS 激光',
+        lambdaNm: LASER_SPECS.green.wavelengthNm,
+        coherenceMm: LASER_SPECS.green.coherenceLengthMm,
+        powerMw: LASER_SPECS.green.powerMw,
         hex: 0x30d158,
         css: '#30d158',
         rgb: [0.16, 1.0, 0.36],
@@ -35,8 +38,9 @@ export const MICHELSON_SOURCES = Object.freeze({
         label: '450',
         shortLabel: '450.0 nm',
         name: '450.0 nm 半导体激光',
-        lambdaNm: 450.0,
-        coherenceMm: 4.0,
+        lambdaNm: LASER_SPECS.blue.wavelengthNm,
+        coherenceMm: LASER_SPECS.blue.coherenceLengthMm,
+        powerMw: LASER_SPECS.blue.powerMw,
         hex: 0x0a84ff,
         css: '#0a84ff',
         rgb: [0.22, 0.56, 1.0],

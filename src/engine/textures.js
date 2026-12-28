@@ -162,9 +162,12 @@ export function drawIsoLaserHazardIcon(ctx, cx, cy, size) {
 }
 
 /**
- * Class 3B 激光安全警告贴纸纹理（对标 IEC 60825-1 / GB 7247.1-2024）
+ * Class 3R 激光安全警告贴纸纹理（对标 IEC 60825-1 / GB 7247.1-2024，匹配真实 0.8–4.5 mW 光源）
  */
-export function createLaserWarningTexture() {
+export function createLaserWarningTexture({
+    safetyClass = 'CLASS 3R LASER',
+    specLine = '450-633nm CW ≤5mW'
+} = {}) {
     const THREE = window.THREE;
     const c = document.createElement('canvas');
     c.width = 256;
@@ -181,9 +184,9 @@ export function createLaserWarningTexture() {
     ctx.fillStyle = '#111827';
     ctx.textAlign = 'left';
     ctx.font = 'bold 16px sans-serif';
-    ctx.fillText('CLASS 3B LASER', 88, 38);
+    ctx.fillText(safetyClass, 88, 38);
     ctx.font = 'bold 12px monospace';
-    ctx.fillText('450-633nm CW ≤15mW', 88, 62);
+    ctx.fillText(specLine, 88, 62);
     ctx.font = 'bold 11px monospace';
     ctx.fillText('GB 7247.1 / IEC 60825-1', 88, 86);
 

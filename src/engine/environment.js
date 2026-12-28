@@ -175,7 +175,7 @@ function createCleanroomPlacardTexture() {
         'RH    : 45 % ± 5 % RH (ESD SAFE)',
         'PRESS : +15 Pa (ΔP ≥ +10 Pa)',
         'AIR   : HEPA H14 · ≥ 50 ACH',
-        'LASER : CLASS 3B · GB 7247.1 (OD4+)'
+        'LASER : CLASS 3R · GB 7247.1 (≤5 mW)'
     ];
     specs.forEach((line, idx) => {
         ctx.fillText(line, 20, 116 + idx * 26);
@@ -205,10 +205,10 @@ function createLaserInUseTexture() {
     ctx.fillStyle = '#ff5247';
     ctx.font = 'bold 38px -apple-system, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('LASER IN USE · 3B', 120, 64);
+    ctx.fillText('LASER IN USE · 3R', 120, 64);
     ctx.fillStyle = 'rgba(255, 175, 165, 0.92)';
     ctx.font = '600 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('GB 7247.1 / IEC 60825-1 · 请佩戴 OD4+ 护目镜', 120, 108);
+    ctx.fillText('GB 7247.1 / IEC 60825-1 · ≤5 mW 勿直视光束', 120, 108);
 
     return new window.THREE.CanvasTexture(c);
 }
@@ -400,49 +400,61 @@ function createLaptopKeyboardTexture() {
     return new window.THREE.CanvasTexture(c);
 }
 
-function createBenchPowerMeterTexture() {
+function createBenchPowerMeterDisplay() {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 148;
     const ctx = c.getContext('2d');
+    const texture = new window.THREE.CanvasTexture(c);
+    let lastKey = '';
 
-    // 深色 OLED 仪器屏幕底色
-    ctx.fillStyle = '#050b14';
-    ctx.fillRect(0, 0, 256, 148);
+    function update({ wavelengthNm = 632.8, powerMw = 0.80, rangeMw = 5.0 } = {}) {
+        const key = `${wavelengthNm.toFixed(1)}|${powerMw.toFixed(2)}|${rangeMw}`;
+        if (key === lastKey) return;
+        lastKey = key;
 
-    // 顶部状态栏
-    ctx.fillStyle = '#0c1c30';
-    ctx.fillRect(0, 0, 256, 26);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('PM100D  CW', 10, 17);
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'right';
-    ctx.fillText('λ 632.8 nm', 246, 17);
-    ctx.textAlign = 'left';
+        // 深色 OLED 仪器屏幕底色
+        ctx.fillStyle = '#050b14';
+        ctx.fillRect(0, 0, 256, 148);
 
-    // 主光功率数值
-    ctx.fillStyle = '#e0f2fe';
-    ctx.font = 'bold 36px monospace';
-    ctx.fillText('9.84', 14, 82);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText('mW', 118, 82);
+        // 顶部状态栏
+        ctx.fillStyle = '#0c1c30';
+        ctx.fillRect(0, 0, 256, 26);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('PM100D  CW', 10, 17);
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'right';
+        ctx.fillText(`λ ${wavelengthNm.toFixed(1)} nm`, 246, 17);
+        ctx.textAlign = 'left';
 
-    // 底部模拟光功率条形图
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(14, 102, 228, 12);
-    ctx.fillStyle = '#0284c7';
-    ctx.fillRect(14, 102, 168, 12);
+        // 主光功率数值
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 36px monospace';
+        ctx.fillText(powerMw.toFixed(2), 14, 82);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('mW', 118, 82);
 
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px monospace';
-    ctx.fillText('RANGE 15 mW', 14, 134);
-    ctx.textAlign = 'right';
-    ctx.fillText('AVG 16  ZERO OK', 242, 134);
-    ctx.textAlign = 'left';
+        // 底部模拟光功率条形图
+        const frac = Math.max(0, Math.min(1, powerMw / Math.max(0.1, rangeMw)));
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(14, 102, 228, 12);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(14, 102, Math.round(228 * frac), 12);
 
-    return new window.THREE.CanvasTexture(c);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px monospace';
+        ctx.fillText(`RANGE ${rangeMw.toFixed(0)} mW`, 14, 134);
+        ctx.textAlign = 'right';
+        ctx.fillText('AVG 16  ZERO OK', 242, 134);
+        ctx.textAlign = 'left';
+
+        texture.needsUpdate = true;
+    }
+
+    update({ wavelengthNm: 632.8, powerMw: 0.80, rangeMw: 5.0 });
+    return { texture, update };
 }
 
 /**
@@ -567,18 +579,23 @@ export function createOpenEnvironment() {
     floorPlane.position.y = FLOOR_Y - 0.002;
     group.add(floorPlane);
 
+    const _openDarkColor = new THREE.Color();
+    const _openBrightColor = new THREE.Color();
+
     function setLightMode(config) {
         const isDark = typeof config === 'string' ? config === 'dark' : config.mode === 'dark';
-        if (isDark) {
-            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
-            const r = Math.round(4 + d * 14);
-            const g = Math.round(6 + d * 18);
-            const b = Math.round(11 + d * 28);
-            floorMat.color.setHex((r << 16) | (g << 8) | b);
-        } else {
-            const hex = (typeof config === 'object' && config.preset) ? config.preset.openFloorHex : 0x182233;
-            floorMat.color.setHex(hex);
-        }
+        const b = (typeof config === 'object' && typeof config.brightBlend === 'number')
+            ? Math.max(0, Math.min(1, config.brightBlend))
+            : (isDark ? 0 : 1);
+        const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
+        const r = Math.round(4 + d * 14);
+        const g = Math.round(6 + d * 18);
+        const bl = Math.round(11 + d * 28);
+        _openDarkColor.setHex((r << 16) | (g << 8) | bl);
+
+        const hex = (typeof config === 'object' && config.preset) ? config.preset.openFloorHex : 0x182233;
+        _openBrightColor.setHex(hex);
+        floorMat.color.lerpColors(_openDarkColor, _openBrightColor, b);
     }
 
     return { group, setLightMode };
@@ -946,7 +963,8 @@ export function createLabRoomEnvironment() {
     meterBody.position.set(-0.42, shelfY + mm(67.5), gantryZ + 0.12);
     group.add(meterBody);
 
-    const meterTex = createBenchPowerMeterTexture();
+    const powerMeter = createBenchPowerMeterDisplay();
+    const meterTex = powerMeter.texture;
     const meterScreenMat = new THREE.MeshStandardMaterial({
         map: meterTex,
         emissive: 0xffffff,
@@ -1019,56 +1037,58 @@ export function createLabRoomEnvironment() {
     cart.rotation.y = -0.46;
     group.add(cart);
 
+    const _darkWall = new THREE.Color();
+    const _darkCeil = new THREE.Color();
+    const _darkFloor = new THREE.Color();
+    const _brightWall = new THREE.Color();
+    const _brightCeil = new THREE.Color();
+    const _brightFloor = new THREE.Color();
+    const _darkLed = new THREE.Color(0xf1f5f9);
+    const _brightLed = new THREE.Color();
+
     function setLightMode(config) {
         const isDark = typeof config === 'string' ? config === 'dark' : config.mode === 'dark';
-        if (isDark) {
-            const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
-            const wr = Math.round(6 + d * 54);
-            const wg = Math.round(8 + d * 62);
-            const wb = Math.round(12 + d * 74);
-            wallMat.color.setHex((wr << 16) | (wg << 8) | wb);
+        const b = (typeof config === 'object' && typeof config.brightBlend === 'number')
+            ? Math.max(0, Math.min(1, config.brightBlend))
+            : (isDark ? 0 : 1);
+        const d = typeof config === 'object' ? (config.darkIntensity ?? 0.0) : 0.0;
+        const p = (typeof config === 'object' && config.preset) ? config.preset : null;
 
-            const cr = Math.round(5 + d * 40);
-            const cg = Math.round(7 + d * 46);
-            const cb = Math.round(10 + d * 56);
-            ceilingMat.color.setHex((cr << 16) | (cg << 8) | cb);
+        const wr = Math.round(6 + d * 54);
+        const wg = Math.round(8 + d * 62);
+        const wb = Math.round(12 + d * 74);
+        _darkWall.setHex((wr << 16) | (wg << 8) | wb);
+        _brightWall.setHex(p ? p.wallHex : 0xdbe4ee);
+        wallMat.color.lerpColors(_darkWall, _brightWall, b);
 
-            const fr = Math.round(14 + d * 92);
-            const fg = Math.round(17 + d * 100);
-            const fb = Math.round(22 + d * 112);
-            floorMat.color.setHex((fr << 16) | (fg << 8) | fb);
+        const cr = Math.round(5 + d * 40);
+        const cg = Math.round(7 + d * 46);
+        const cb = Math.round(10 + d * 56);
+        _darkCeil.setHex((cr << 16) | (cg << 8) | cb);
+        _brightCeil.setHex(p ? p.ceilingHex : 0xcbd5e1);
+        ceilingMat.color.lerpColors(_darkCeil, _brightCeil, b);
 
-            taskLedMat.emissive.setHex(0xf8fafc);
-            taskLedMat.emissiveIntensity = d * 0.26;
-            ceilingLedMats.forEach(m => {
-                m.emissive.setHex(0xf1f5f9);
-                m.emissiveIntensity = d * 0.22;
-            });
-            // 纯暗室杂散光抑制：0% 下安全灯箱、仪器屏与笔记本屏幕均压低至防眩光暗夜档
-            beaconFaceMat.emissiveIntensity = 0.16 + d * 0.50;
-            exitFaceMat.emissiveIntensity = 0.14 + d * 0.45;
-            meterScreenMat.emissiveIntensity = 0.16 + d * 0.55;
-            ptLedMat.emissiveIntensity = 0.22 + d * 0.50;
-            laptop.setBrightness(0.32 + d * 0.58);
-        } else {
-            const p = (typeof config === 'object' && config.preset) ? config.preset : null;
-            wallMat.color.setHex(p ? p.wallHex : 0xdbe4ee);
-            ceilingMat.color.setHex(p ? p.ceilingHex : 0xcbd5e1);
-            floorMat.color.setHex(p ? p.floorHex : 0xe2e8f0);
-            const ledHex = p ? p.ledHex : 0xf1f5f9;
-            taskLedMat.emissive.setHex(ledHex);
-            taskLedMat.emissiveIntensity = 1.15;
-            ceilingLedMats.forEach(m => {
-                m.emissive.setHex(ledHex);
-                m.emissiveIntensity = 1.05;
-            });
-            beaconFaceMat.emissiveIntensity = 0.95;
-            exitFaceMat.emissiveIntensity = 0.85;
-            meterScreenMat.emissiveIntensity = 0.90;
-            ptLedMat.emissiveIntensity = 0.90;
-            laptop.setBrightness(1.0);
-        }
+        const fr = Math.round(14 + d * 92);
+        const fg = Math.round(17 + d * 100);
+        const fb = Math.round(22 + d * 112);
+        _darkFloor.setHex((fr << 16) | (fg << 8) | fb);
+        _brightFloor.setHex(p ? p.floorHex : 0xe2e8f0);
+        floorMat.color.lerpColors(_darkFloor, _brightFloor, b);
+
+        _brightLed.setHex(p ? p.ledHex : 0xf1f5f9);
+        taskLedMat.emissive.lerpColors(_darkLed, _brightLed, b);
+        taskLedMat.emissiveIntensity = (d * 0.26) * (1 - b) + 1.15 * b;
+        ceilingLedMats.forEach(m => {
+            m.emissive.lerpColors(_darkLed, _brightLed, b);
+            m.emissiveIntensity = (d * 0.22) * (1 - b) + 1.05 * b;
+        });
+
+        beaconFaceMat.emissiveIntensity = (0.16 + d * 0.50) * (1 - b) + 0.95 * b;
+        exitFaceMat.emissiveIntensity = (0.14 + d * 0.45) * (1 - b) + 0.85 * b;
+        meterScreenMat.emissiveIntensity = (0.16 + d * 0.55) * (1 - b) + 0.90 * b;
+        ptLedMat.emissiveIntensity = (0.22 + d * 0.50) * (1 - b) + 0.90 * b;
+        laptop.setBrightness((0.32 + d * 0.58) * (1 - b) + 1.0 * b);
     }
 
-    return { group, setLightMode, updateLaptopDisplay: laptop.updateDisplay };
+    return { group, setLightMode, updateLaptopDisplay: laptop.updateDisplay, updatePowerMeter: powerMeter.update };
 }

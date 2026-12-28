@@ -12,7 +12,7 @@ const EXP_GROUPS = Object.freeze([
     { title: '自由搭建沙盒', ids: ['sandbox'] },
     { title: '干涉与精密测量', ids: ['michelson', 'fabry-perot', 'holography'] },
     { title: '衍射、色散与偏振', ids: ['4f-spatial-filtering', 'diffraction', 'grating', 'polarization', 'brewster'] },
-    { title: '计算光学成像', ids: ['fpm'] }
+    { title: '计算光学成像', ids: ['fpm', 'cgh'] }
 ]);
 
 export class LabShell {
@@ -467,7 +467,7 @@ export class LabShell {
         if (darkPctBtn) {
             const pct = Number(darkPctBtn.dataset.darkPct);
             this.stage.lightMode = 'dark';
-            this.stage.setDarkIntensity(pct / 100);
+            this.stage.setDarkIntensity(pct / 100, { immediate: false, durationMs: 380 });
             this.sync();
             if (this.onLightChange) this.onLightChange('dark');
             return;
