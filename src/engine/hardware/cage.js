@@ -1,9 +1,10 @@
 // Thorlabs CP33T/M + ER10/ER12 笼式系统，麓邦 MCX10613-B、MCX10608-B、LCCG25-1064-36。
-// 定制四孔光阑与 ToupTek IUA5000KMA 以功能光学面示意，真实规格见 src/experiments/qwlsi/engine.js。
+// 标准光源：Thorlabs S1FC1064 + P3-980A-FC 单模光纤 + SM1FC / F810FC-1064；
+// 标准相机：Teledyne FLIR Blackfly S BFS-U3-50S5M-C (Sony IMX264) + Thorlabs SM1A9。
 import { BENCH_METRICS, mm } from '../../core/catalog.js';
 import { createTablePostAssembly } from './interferometry.js';
 
-export function createCageRelay(spec, layout) {
+export function createCageRelay(spec, layout, { detectorCanvas = null } = {}) {
     const T = window.THREE;
     const { cage, grating, ccd } = spec;
     const { positions, holeUm, pitch } = layout;
@@ -72,23 +73,85 @@ export function createCageRelay(spec, layout) {
     const plateGeometry = solid(plate, cage.thickness);
     const [source, first, second, mask, rear, sensor] = positions;
     const [front, grid] = layout.paper ? [first, second] : [second, first];
-    // 出光端复用 CP33T/M 与台面接杆。仅表示光源边界，不虚构激光器腔体。
+    // 1. 标准 1064 nm 光纤耦合光源：Thorlabs SM1FC（轴上点光源）或 F810FC-1064（光纤准直器）+ P3-980A-FC + S1FC1064 台式光源
     const seat = source - cage.thickness / 2;
     place(plateGeometry, anodized, seat);
     post(seat, cage.side);
     if (layout.rails.brace !== null) place(plateGeometry, anodized, layout.rails.brace);
-    const aperture = layout.point ? 0 : layout.diameter / 2;
-    if (aperture) ring(seat, bore, aperture, cage.thickness, black);
-    else place(new T.CylinderGeometry(mm(bore), mm(bore), mm(cage.thickness), 64)
-        .rotateZ(Math.PI / 2), black, seat);
-    const light = new T.MeshStandardMaterial({
-        color: 0xffffff, emissive: 0x20ecec,
-        emissiveIntensity: 1, side: T.DoubleSide, polygonOffset: true,
-        polygonOffsetFactor: -1, polygonOffsetUnits: -1
+
+    const brassMat = new T.MeshStandardMaterial({ color: 0xd4a843, metalness: 0.82, roughness: 0.28 });
+    const ceramicMat = new T.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.12, roughness: 0.35 });
+    const fiberYellowMat = new T.MeshStandardMaterial({ color: 0xeab308, roughness: 0.55, metalness: 0.08 });
+    const bootBlackMat = new T.MeshStandardMaterial({ color: 0x111827, roughness: 0.72 });
+    const emitMat = new T.MeshStandardMaterial({
+        color: 0x0f172a, emissive: 0x20ecec,
+        emissiveIntensity: 0.55, roughness: 0.3, side: T.DoubleSide
     });
-    // 点源符号仅作可视化，几何光束从光轴上一点出发。
-    if (layout.point) place(new T.SphereGeometry(mm(1), 16, 12), light, source);
-    else place(new T.CircleGeometry(mm(aperture), 64).rotateY(Math.PI / 2), light, source);
+
+    let fiberTailX = seat - cage.thickness / 2 - 18;
+    if (layout.point) {
+        // Thorlabs SM1FC：SM1 外螺纹光纤法兰盘 + Ø2.5 mm 陶瓷插芯（光纤端面精确位于 x = source）
+        ring(seat, bore, 4.5, cage.thickness, black);
+        place(new T.CylinderGeometry(mm(5.5), mm(5.5), mm(8.5), 24).rotateZ(Math.PI / 2), steel, seat - cage.thickness / 2 - 4.25);
+        place(new T.CylinderGeometry(mm(4.2), mm(4.2), mm(7.0), 20).rotateZ(Math.PI / 2), brassMat, seat - cage.thickness / 2 - 11.5);
+        place(new T.CylinderGeometry(mm(2.2), mm(2.8), mm(12.0), 16).rotateZ(Math.PI / 2), bootBlackMat, seat - cage.thickness / 2 - 20.5);
+        place(new T.CylinderGeometry(mm(1.25), mm(1.25), mm(4.0), 16).rotateZ(Math.PI / 2), ceramicMat, source - 2.0);
+        place(new T.CircleGeometry(mm(0.55), 20).rotateY(Math.PI / 2), emitMat, source + 0.05);
+        fiberTailX = seat - cage.thickness / 2 - 26.5;
+    } else {
+        // Thorlabs F810FC-1064 + SM1FC：1064 nm FC/PC 光纤准直筒（Ø24 × 38 mm）
+        const aperture = layout.diameter / 2;
+        ring(seat, bore, aperture, cage.thickness, black);
+        place(new T.CylinderGeometry(mm(12.0), mm(12.0), mm(28.0), 32).rotateZ(Math.PI / 2), black, seat - cage.thickness / 2 - 14.0);
+        place(new T.CylinderGeometry(mm(5.5), mm(5.5), mm(7.5), 24).rotateZ(Math.PI / 2), steel, seat - cage.thickness / 2 - 31.5);
+        place(new T.CylinderGeometry(mm(2.2), mm(2.8), mm(12.0), 16).rotateZ(Math.PI / 2), bootBlackMat, seat - cage.thickness / 2 - 40.5);
+        place(new T.CircleGeometry(mm(aperture), 48).rotateY(Math.PI / 2), glass, source - 0.5);
+        place(new T.CircleGeometry(mm(aperture * 0.85), 48).rotateY(Math.PI / 2), emitMat, source + 0.05);
+        fiberTailX = seat - cage.thickness / 2 - 46.5;
+    }
+
+    // Thorlabs S1FC1064 台式 1064 nm 光纤耦合激光光源（146 × 135 × 66 mm，稳妥放置于台面后侧）
+    const s1Dims = spec.source?.benchtopDimsMm || [146, 135, 66];
+    const s1W = mm(s1Dims[0]), s1D = mm(s1Dims[1]), s1H = mm(s1Dims[2]);
+    const s1X = Math.max(-0.62, mm(source) - 0.16);
+    const s1Z = -0.205;
+    const s1Group = new T.Group();
+    s1Group.position.set(s1X, BENCH_METRICS.TABLE_TOP_Y, s1Z);
+    const s1Chassis = new T.Mesh(new T.BoxGeometry(s1W, s1H, s1D), anodized);
+    s1Chassis.position.y = s1H / 2;
+    s1Group.add(s1Chassis);
+    const s1Face = new T.Mesh(new T.BoxGeometry(s1W - mm(10), s1H - mm(10), mm(2)), black);
+    s1Face.position.set(0, s1H / 2, s1D / 2 + mm(0.5));
+    s1Group.add(s1Face);
+    const s1Key = new T.Mesh(new T.CylinderGeometry(mm(4.5), mm(4.5), mm(7), 14).rotateX(Math.PI / 2), steel);
+    s1Key.position.set(-mm(42), s1H * 0.52, s1D / 2 + mm(3.5));
+    s1Group.add(s1Key);
+    const s1FcPort = new T.Mesh(new T.CylinderGeometry(mm(4.2), mm(4.2), mm(8), 16).rotateX(Math.PI / 2), brassMat);
+    s1FcPort.position.set(mm(40), s1H * 0.50, s1D / 2 + mm(4.0));
+    s1Group.add(s1FcPort);
+    const s1PwrLed = new T.Mesh(
+        new T.SphereGeometry(mm(2.2), 10, 10),
+        new T.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 0.35, roughness: 0.25 })
+    );
+    s1PwrLed.position.set(mm(10), s1H * 0.62, s1D / 2 + mm(1.8));
+    s1Group.add(s1PwrLed);
+    const s1EmitLed = new T.Mesh(
+        new T.SphereGeometry(mm(2.2), 10, 10),
+        new T.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.42, roughness: 0.25 })
+    );
+    s1EmitLed.position.set(mm(22), s1H * 0.62, s1D / 2 + mm(1.8));
+    s1Group.add(s1EmitLed);
+    root.add(s1Group);
+
+    // Thorlabs P3-980A-FC 1064 nm 单模黄色铠装光纤跳线（连接 S1FC1064 与笼式 FC/PC 法兰）
+    const fiberCurve = new T.CatmullRomCurve3([
+        new T.Vector3(mm(fiberTailX), axis, 0),
+        new T.Vector3(mm(fiberTailX - 28), axis - mm(22), -mm(42)),
+        new T.Vector3(s1X + mm(46), BENCH_METRICS.TABLE_TOP_Y + s1H * 0.48, s1Z + s1D / 2 + mm(44)),
+        new T.Vector3(s1X + mm(40), BENCH_METRICS.TABLE_TOP_Y + s1H * 0.50, s1Z + s1D / 2 + mm(8))
+    ]);
+    root.add(new T.Mesh(new T.TubeGeometry(fiberCurve, 28, mm(1.5), 8, false), fiberYellowMat));
+
     for (const x of positions.slice(1)) place(plateGeometry, anodized, x);
     post(front, cage.side);
     post(rear, cage.side);
@@ -155,13 +218,54 @@ export function createCageRelay(spec, layout) {
             place(ringGeometry(holeUm / 2000 + 0.04, holeUm / 2000, 0.35), rimMat, mask, v, u);
         }
     }
+    // 5. 标准工业相机：Teledyne FLIR Blackfly S BFS-U3-50S5M-C (Sony IMX264, 29×29×30 mm) + Thorlabs SM1A9
     const width = ccd.cols * layout.pixelUm / 1000;
     const height = ccd.rows * layout.pixelUm / 1000;
-    const carrier = new T.Shape();
-    carrier.absarc(0, 0, mm(bore), 0, Math.PI * 2, false);
-    carrier.holes.push(outline(width, height));
-    place(new T.ShapeGeometry(carrier).rotateY(Math.PI / 2), black, sensor);
-    place(new T.PlaneGeometry(mm(width), mm(height)).rotateY(-Math.PI / 2),
-        new T.MeshStandardMaterial({ color: 0x4879c4, side: T.DoubleSide }), sensor);
-    return { root };
+    const bodyDims = ccd.bodyMm || [29, 29, 30];
+    const bodyStart = Math.max(sensor + cage.thickness / 2 + 2.5, layout.rails.end + 1.0);
+    const bodyCenterX = bodyStart + bodyDims[2] / 2;
+
+    // Thorlabs SM1A9 C-Mount 转 SM1 接圈 + C-Mount 筒身（连接 CP33T/M 与相机机身，避开笼杆干涉）
+    ring(sensor, bore, 11.2, cage.thickness, black);
+    const barrelLen = Math.max(4.4, bodyStart - (sensor + cage.thickness / 2));
+    ring(sensor + cage.thickness / 2 + barrelLen / 2, 12.7, 10.6, barrelLen, black);
+    place(new T.TorusGeometry(mm(12.9), mm(0.65), 10, 32).rotateY(Math.PI / 2), steel, bodyStart);
+
+    // 1:1 真实 Sony IMX264 硅芯片感光面（精确位于 x = sensor，支持实时 2D 像面映射）
+    let detectorTex = null;
+    let sensorMat;
+    if (detectorCanvas) {
+        detectorTex = new T.CanvasTexture(detectorCanvas);
+        detectorTex.minFilter = T.LinearFilter;
+        detectorTex.magFilter = T.NearestFilter;
+        sensorMat = new T.MeshStandardMaterial({
+            map: detectorTex,
+            emissive: 0xffffff,
+            emissiveMap: detectorTex,
+            emissiveIntensity: 0.65,
+            roughness: 0.25,
+            metalness: 0.15,
+            side: T.DoubleSide
+        });
+    } else {
+        sensorMat = new T.MeshStandardMaterial({ color: 0x3b6cb7, metalness: 0.45, roughness: 0.25, side: T.DoubleSide });
+    }
+    place(new T.BoxGeometry(mm(1.4), mm(height + 3.2), mm(width + 3.2)), black, sensor + 0.9);
+    place(new T.PlaneGeometry(mm(width), mm(height)).rotateY(-Math.PI / 2), sensorMat, sensor);
+    place(new T.PlaneGeometry(mm(width + 2.2), mm(height + 2.2)).rotateY(-Math.PI / 2), glass, sensor - 0.8);
+
+    // FLIR Blackfly S CNC 工业深蓝灰机身 (29 × 29 × 30 mm) + 底部台面接杆 + 尾部 USB3/GPIO 接口
+    const flirBodyMat = new T.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.68, roughness: 0.32 });
+    place(new T.BoxGeometry(mm(bodyDims[2]), mm(bodyDims[1]), mm(bodyDims[0])), flirBodyMat, bodyCenterX);
+    place(new T.BoxGeometry(mm(3.0), mm(6.5), mm(11.5)), steel, bodyStart + bodyDims[2] + 1.5, -4.0, 0);
+    place(new T.CylinderGeometry(mm(3.0), mm(3.0), mm(4.0), 14).rotateZ(Math.PI / 2), steel, bodyStart + bodyDims[2] + 2.0, 5.5, 0);
+    const camLed = new T.Mesh(
+        new T.SphereGeometry(mm(1.3), 10, 10),
+        new T.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 0.38, roughness: 0.25 })
+    );
+    camLed.position.set(mm(bodyStart + bodyDims[2] + 0.6), axis + mm(10.5), mm(8.5));
+    root.add(camLed);
+    post(bodyCenterX, bodyDims[1]);
+
+    return { root, detectorTex };
 }

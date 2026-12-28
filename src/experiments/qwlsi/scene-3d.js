@@ -4,20 +4,20 @@ import { createLabelSprite } from '../../engine/textures.js';
 import { REFERENCE, ALL_ORDERS } from './engine.js';
 
 export const STATIONS = [
-    ['source', '1064 nm 光源'], ['grid', '棋盘相位光栅'], ['l1', '平凸前镜'], ['mask', '四孔光阑'],
-    ['l2', '平凸后镜'], ['ccd', 'CCD']
+    ['source', '1064 nm 光纤光源'], ['grid', '棋盘相位光栅'], ['l1', '平凸前镜'], ['mask', '四孔光阑'],
+    ['l2', '平凸后镜'], ['ccd', 'FLIR IMX264']
 ];
 
 export const PAPER_STATIONS = [STATIONS[0], STATIONS[2], STATIONS[1], ...STATIONS.slice(3)];
 
 export class CageScene {
-    constructor(stage, layout) {
+    constructor(stage, layout, detectorCanvas = null) {
         this.stage = stage;
         this.stations = layout.positions.map(mm);
 
         this.point = layout.point;
         this.names = (layout.paper ? PAPER_STATIONS : STATIONS).map(([id, label]) => {
-            if (id === 'source') return [id, layout.point ? '轴上点光源' : layout.expanded ? '扩束输入' : '准直输入'];
+            if (id === 'source') return [id, layout.point ? 'SM1FC 光纤点源' : layout.expanded ? 'F810FC 扩束输入' : 'F810FC 准直输入'];
             if (id === 'mask' && layout.open) return [id, '全开焦面'];
             return [id, label];
         });
@@ -25,7 +25,7 @@ export class CageScene {
         const T = window.THREE;
         const { Y_AXIS } = BENCH_METRICS;
         const root = stage.experimentRoot;
-        this.assembly = createCageRelay(REFERENCE, layout);
+        this.assembly = createCageRelay(REFERENCE, layout, { detectorCanvas });
         root.add(this.assembly.root);
         this.labels = new T.Group();
         this.rays = new T.Group();
@@ -85,6 +85,12 @@ export class CageScene {
                 dot.position.lerpVectors(a, b, phase);
             }
         });
+    }
+
+    updateDetectorTexture() {
+        if (this.assembly && this.assembly.detectorTex) {
+            this.assembly.detectorTex.needsUpdate = true;
+        }
     }
 
     select(order) {

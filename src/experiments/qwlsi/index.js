@@ -174,7 +174,7 @@ export const QwlsiExperiment = {
                 const { rails } = layout;
                 uiRoot.querySelector('#qw-plates').textContent = 'CP33T/M × ' + (rails.brace === null ? 6 : 7);
                 uiRoot.querySelector('#qw-rods').textContent = '4 组 ' + rails.rods + ' · 每组 ' + (rails.end - rails.start).toFixed(1) + ' mm';
-                scene = new CageScene(stage, layout);
+                scene = new CageScene(stage, layout, view.panes[2].canvas);
                 scene.sync(prefs);
                 stage.setLaserLight(0x56ffea, 0.85);
                 focus(uiRoot.querySelector('[data-cam].is-active')?.dataset.cam ?? 'iso');
@@ -213,6 +213,7 @@ export const QwlsiExperiment = {
             scene.select(state.order);
             uiRoot.querySelector('#qw-input-title').textContent = state.pattern ? '棋盘相位 · 36 μm' : '焦面光斑 · 光阑前';
             view.draw(layout, state.order, state.pattern);
+            scene.updateDetectorTexture();
             syncZoomControls();
             inspect();
             for (const key of Object.keys(state)) {

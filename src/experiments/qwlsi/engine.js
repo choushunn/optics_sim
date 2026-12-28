@@ -24,7 +24,29 @@ export const REFERENCE = {
         holeUm: 300, pitchMm: 1.00, count: 4,
         note: '清单原文写 1024 nm 遮光，按 1064 nm 工作波长核算'
     },
-    ccd: { part: 'IUA5000KMA', cols: 2448, rows: 2048, pitchUm: 3.45 },
+    source: {
+        vendor: 'Thorlabs',
+        benchtop: 'S1FC1064',
+        wavelengthNm: 1064,
+        powerMw: 1.5,
+        safetyClass: 'Class 3R',
+        fiber: 'P3-980A-FC',
+        mfdUm: 6.2,
+        na: 0.13,
+        pointAdapter: 'SM1FC',
+        collimator: 'F810FC-1064',
+        benchtopDimsMm: [146, 135, 66]
+    },
+    ccd: {
+        vendor: 'Teledyne FLIR',
+        part: 'BFS-U3-50S5M-C',
+        sensor: 'Sony IMX264',
+        mount: 'C-Mount + Thorlabs SM1A9',
+        cols: 2448,
+        rows: 2048,
+        pitchUm: 3.45,
+        bodyMm: [29, 29, 30]
+    },
     cage: { pitch: 30, rodDiameter: 6, side: 41, thickness: 12.7 },
     listTotalCny: 8508
 };
