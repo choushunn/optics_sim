@@ -1,6 +1,6 @@
 import { refractiveIndex } from '../../core/materials.js';
 
-// 长度默认 mm。器件参数依据麓邦商城购物清单与官网规格书（见 docs/EXPERIMENT_GUIDE.md#qwlsi）。
+// 长度默认 mm。器件参数依据麓邦官网规格书与 Thorlabs 30mm 笼式系统标准（REFERENCE 定义）。
 export const REFERENCE = {
     wavelengthNm: 1064, diameter: 10, gridDistance: 33.835,
     l1: {

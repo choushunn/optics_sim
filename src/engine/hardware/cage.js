@@ -1,5 +1,5 @@
-// Thorlabs CP33T/M + ER10，麓邦 MCX10613-B、MCX10608-B、LCCG25-1064-36。
-// 定制光阑与 ToupTek IUA5000KMA 仅表示功能面。来源见接入指南第 7 节。
+// Thorlabs CP33T/M + ER10/ER12 笼式系统，麓邦 MCX10613-B、MCX10608-B、LCCG25-1064-36。
+// 定制四孔光阑与 ToupTek IUA5000KMA 以功能光学面示意，真实规格见 src/experiments/qwlsi/engine.js。
 import { BENCH_METRICS, mm } from '../../core/catalog.js';
 import { createTablePostAssembly } from './interferometry.js';
 

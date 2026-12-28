@@ -9,7 +9,6 @@ export const QwlsiExperiment = {
     name: '四波剪切光路',
     shortName: '四波剪切光路',
     summary: '棋盘相位光栅分光，焦面四孔选级，观察剪切瞳像和干涉条纹',
-    initialDarkIntensity: 0.75,
 
     mount({ stage, uiRoot, windowManager, prefs }) {
         let scene, layout;
@@ -177,6 +176,7 @@ export const QwlsiExperiment = {
                 uiRoot.querySelector('#qw-rods').textContent = '4 组 ' + rails.rods + ' · 每组 ' + (rails.end - rails.start).toFixed(1) + ' mm';
                 scene = new CageScene(stage, layout);
                 scene.sync(prefs);
+                stage.setLaserLight(0x56ffea, 0.85);
                 focus(uiRoot.querySelector('[data-cam].is-active')?.dataset.cam ?? 'iso');
                 stage.setLaptopFeed({
                     expName: '四波剪切光路',

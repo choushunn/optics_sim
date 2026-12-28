@@ -10,7 +10,7 @@ import { LIGHT_MODE_ICONS, ENV_MODE_ICONS, syncSliderFill } from './controls.js'
 
 const EXP_GROUPS = Object.freeze([
     { title: '自由搭建沙盒', ids: ['sandbox'] },
-    { title: '干涉与精密测量', ids: ['michelson', 'fabry-perot', 'holography'] },
+    { title: '干涉与精密测量', ids: ['michelson', 'fabry-perot', 'holography', 'qwlsi'] },
     { title: '衍射、色散与偏振', ids: ['4f-spatial-filtering', 'diffraction', 'grating', 'polarization', 'brewster'] },
     { title: '计算光学成像', ids: ['fpm', 'cgh'] }
 ]);

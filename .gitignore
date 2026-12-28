@@ -16,6 +16,7 @@ desktop.ini
 
 # Logs & Temporary
 *.log
+.server.*.json
 tmp/
 temp/
 node_modules/

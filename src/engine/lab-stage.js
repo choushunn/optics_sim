@@ -141,7 +141,7 @@ export class LabStage {
             theta: -0.38,
             phi: 1.15,
             radius: 1.18,
-            minRadius: 0.015,
+            minRadius: 0.025,
             maxRadius: 4.80,
             target: THREE ? new THREE.Vector3(0.05, 0.08, 0) : { x: 0.05, y: 0.08, z: 0 },
             targetTheta: -0.38,
@@ -172,9 +172,9 @@ export class LabStage {
             this.scene.background = new THREE.Color(0x05070c);
             this.scene.fog = new THREE.FogExp2(0x05070c, 0.04);
 
-            // 1:1 SI 米制相机：46° 自然人眼视野，近裁剪动态适配至 0.5 mm（支持微距贴近光束/光阑边缘）
-            this.camera = new THREE.PerspectiveCamera(46, w / h, 0.001, 45.0);
-            this._lastNear = 0.001;
+            // 1:1 SI 米制相机：46° 自然人眼视野，常规近裁剪 4 mm（微距时动态收窄并同步收紧 far 防止 Z-fighting）
+            this.camera = new THREE.PerspectiveCamera(46, w / h, 0.004, 45.0);
+            this._lastNear = 0.004;
 
             this.renderer = new THREE.WebGLRenderer({
                 antialias: true,
@@ -610,9 +610,9 @@ export class LabStage {
                 const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
                 this.orbit.targetCenter.addScaledVector(right, -dx * panSpeed);
                 this.orbit.targetCenter.addScaledVector(up, dy * panSpeed);
-                this.orbit.targetCenter.y = Math.max(BENCH_METRICS.TABLE_TOP_Y - 0.02, Math.min(1.2, this.orbit.targetCenter.y));
-                this.orbit.targetCenter.x = Math.max(-0.85, Math.min(0.85, this.orbit.targetCenter.x));
-                this.orbit.targetCenter.z = Math.max(-0.45, Math.min(0.45, this.orbit.targetCenter.z));
+                this.orbit.targetCenter.y = Math.max(BENCH_METRICS.FLOOR_Y + 0.15, Math.min(1.8, this.orbit.targetCenter.y));
+                this.orbit.targetCenter.x = Math.max(-2.2, Math.min(2.2, this.orbit.targetCenter.x));
+                this.orbit.targetCenter.z = Math.max(-1.8, Math.min(1.8, this.orbit.targetCenter.z));
                 if (this.onUserOrbit) this.onUserOrbit();
             }
         });
@@ -647,29 +647,10 @@ export class LabStage {
             e.preventDefault();
             const delta = Math.max(-180, Math.min(180, e.deltaY));
             const zoomFactor = Math.exp(delta * 0.0014);
-            const prevRadius = this.orbit.targetRadius;
-            const nextRadius = Math.max(
+            this.orbit.targetRadius = Math.max(
                 this.orbit.minRadius,
-                Math.min(this.orbit.maxRadius, prevRadius * zoomFactor)
+                Math.min(this.orbit.maxRadius, this.orbit.targetRadius * zoomFactor)
             );
-            // 放大时朝光标指向的视平面位置微移焦点，方便直接贴近检查边缘与光束细节
-            if (this.camera && nextRadius < prevRadius) {
-                const rect = el.getBoundingClientRect();
-                const mx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-                const my = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-                const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) * prevRadius;
-                const halfW = halfH * this.camera.aspect;
-                const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-                const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-                const shift = 1 - nextRadius / prevRadius;
-                this.orbit.targetCenter.addScaledVector(right, mx * halfW * shift * 0.65);
-                this.orbit.targetCenter.addScaledVector(up, my * halfH * shift * 0.65);
-                this.orbit.targetCenter.x = Math.max(-0.85, Math.min(0.85, this.orbit.targetCenter.x));
-                this.orbit.targetCenter.y = Math.max(BENCH_METRICS.TABLE_TOP_Y - 0.02, Math.min(1.2, this.orbit.targetCenter.y));
-                this.orbit.targetCenter.z = Math.max(-0.45, Math.min(0.45, this.orbit.targetCenter.z));
-                if (this.onUserOrbit) this.onUserOrbit();
-            }
-            this.orbit.targetRadius = nextRadius;
         }, { passive: false });
     }
 
@@ -685,10 +666,11 @@ export class LabStage {
             o.radius += (o.targetRadius - o.radius) * damp;
             o.target.lerp(o.targetCenter, damp);
 
-            // 动态调整近裁剪面：微距贴近光阑/镜片边缘时不裁切，拉远时保持深度缓冲精度
-            const desiredNear = Math.max(0.0005, Math.min(0.004, o.radius * 0.04));
+            // 动态调整近裁剪面：微距贴近光阑/镜片边缘时不裁切，并同步收紧 far 保持深度缓冲精度
+            const desiredNear = Math.max(0.001, Math.min(0.004, o.radius * 0.04));
             if (Math.abs(desiredNear - this._lastNear) / this._lastNear > 0.15) {
                 this.camera.near = desiredNear;
+                this.camera.far = desiredNear < 0.003 ? 12.0 : 45.0;
                 this._lastNear = desiredNear;
                 this.camera.updateProjectionMatrix();
             }

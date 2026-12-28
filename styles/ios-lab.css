@@ -86,19 +86,6 @@ html, body {
 }
 
 /* 全屏 100vw × 100vh 3D 光学实验空间，所有 iOS 磨砂玻璃工作台面板浮动其上 */
-#lab-loading:not([hidden]) {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    background: var(--ios-bg);
-}
-#lab-loading a { color: var(--ios-teal); }
-
 #lab-stage {
     position: fixed;
     inset: 0;
@@ -317,12 +304,6 @@ html, body {
 .studio-topbar-center {
     overflow-x: auto;
     scrollbar-width: none;
-}
-.studio-topbar-left { flex-shrink: 0; }
-.studio-home { text-decoration: none; }
-@media (max-width: 760px) {
-    .studio-home span { display: none; }
-    .studio-topbar-right { overflow-x: auto; scrollbar-width: none; }
 }
 .studio-topbar-center::-webkit-scrollbar {
     display: none;

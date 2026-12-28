@@ -90,7 +90,8 @@ jobs:
             "./src/experiments/grating/engine.js",
             "./src/experiments/fpm/engine.js",
             "./src/experiments/sandbox/engine.js",
-            "./src/experiments/cgh/engine.js"
+            "./src/experiments/cgh/engine.js",
+            "./src/experiments/qwlsi/engine.js"
           ];
           for (const modPath of modules) {
             const mod = await import(modPath);
@@ -100,6 +101,9 @@ jobs:
             console.log(`Loaded ${modPath} (${Object.keys(mod).length} exports)`);
           }
           EOF
+
+      - name: Run QWLSI physics unit tests
+        run: node tests/qwlsi.mjs
 
   deploy:
     name: Deploy to GitHub Pages
