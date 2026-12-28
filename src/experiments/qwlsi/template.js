@@ -78,7 +78,7 @@ export function buildRelayMarkup(paper = true) {
         ['mask', '定做四孔光阑 · 2×2 正方形阵列', paper ? '4 × Ø0.30 mm 圆孔 · 相邻中心距 1.00 mm（±0.50, ±0.50 mm）· 清单原文 1024 nm 遮光，按 1064 nm 核算' : '清单孔距 1.00 mm 不适配光栅前置方案（需 3.004 mm）；本图仅作 Ø0.30 mm 理论对比'],
         ['l2', `麓邦 ${ref.l2.part} · ¥${ref.l2.price}`, `N-BK7 · Ø25.4 mm · f 35.0 mm（BFL 30.1 mm @ 587.6 nm）· R 18.02 · CT 7.23 / ET 2.0 mm · AR 700–1100 nm · 预装 SM1 套筒 · 货期 ${ref.l2.leadTime}`],
         ['ccd', `${ref.ccd.vendor} ${ref.ccd.part}`, `${ref.ccd.sensor} 全局快门 CMOS · 2448 × 2048 · 3.45 μm (8.45 × 7.07 mm) · 29×29×30 mm 机身 · ${ref.ccd.mount}`],
-        ['iso', 'Thorlabs <span id="qw-plates"></span>', `<span id="qw-rods"></span> · SM1 / M4 · 30 mm 孔距 · 麓邦清单折后合计 ¥${ref.listTotalCny}.00（不含定做光阑与相机）`]
+        ['iso', 'EO #54-404 燕尾导轨 + Thorlabs <span id="qw-plates"></span>', `TECHSPEC 梯形燕尾槽导轨与侧夹滑块支承 · <span id="qw-rods"></span> · SM1 / M4 · 30 mm 孔距`]
     ].sort(([a], [b]) => {
         const rank = key => key === "iso" ? 6 : (paper ? PAPER_STATIONS : STATIONS).findIndex(([id]) => id === key);
         return rank(a) - rank(b);

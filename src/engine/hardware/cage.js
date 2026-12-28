@@ -2,9 +2,10 @@
 // 标准光源：Thorlabs S1FC1064 + P3-980A-FC 单模光纤 + SM1FC / F810FC-1064；
 // 标准相机：Teledyne FLIR Blackfly S BFS-U3-50S5M-C (Sony IMX264) + Thorlabs SM1A9。
 import { BENCH_METRICS, mm } from '../../core/catalog.js';
+import { createRailPostAssembly } from './mounts.js';
 import { createTablePostAssembly } from './interferometry.js';
 
-export function createCageRelay(spec, layout, { detectorCanvas = null } = {}) {
+export function createCageRelay(spec, layout, { detectorCanvas = null, mountMode = 'rail' } = {}) {
     const T = window.THREE;
     const { cage, grating, ccd } = spec;
     const { positions, holeUm, pitch } = layout;
@@ -53,8 +54,9 @@ export function createCageRelay(spec, layout, { detectorCanvas = null } = {}) {
         shape.closePath();
         return shape;
     }
+    const makePost = mountMode === 'table' ? createTablePostAssembly : createRailPostAssembly;
     function post(x, bodyHeight) {
-        const support = createTablePostAssembly(axis - mm(bodyHeight / 2));
+        const support = makePost(axis - mm(bodyHeight / 2));
         support.position.x = mm(x);
         root.add(support);
     }

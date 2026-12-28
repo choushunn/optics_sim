@@ -1,4 +1,5 @@
 import { BENCH_METRICS, mm } from '../../core/catalog.js';
+import { createOpticalRail } from '../../engine/hardware/table.js';
 import { createCageRelay } from '../../engine/hardware/cage.js';
 import { createLabelSprite } from '../../engine/textures.js';
 import { REFERENCE, ALL_ORDERS } from './engine.js';
@@ -25,7 +26,13 @@ export class CageScene {
         const T = window.THREE;
         const { Y_AXIS } = BENCH_METRICS;
         const root = stage.experimentRoot;
-        this.assembly = createCageRelay(REFERENCE, layout, { detectorCanvas });
+        this.rail = createOpticalRail();
+        root.add(this.rail.group);
+        const railMinX = Math.max(-BENCH_METRICS.TABLE_W / 2 + mm(35), mm(layout.rails.start) - mm(45));
+        const railMaxX = Math.min(BENCH_METRICS.TABLE_W / 2 - mm(35), mm(Math.max(layout.rails.end, layout.positions[5] + 45)) + mm(45));
+        this.rail.updateSpan(railMinX, railMaxX);
+
+        this.assembly = createCageRelay(REFERENCE, layout, { detectorCanvas, mountMode: 'rail' });
         root.add(this.assembly.root);
         this.labels = new T.Group();
         this.rays = new T.Group();
