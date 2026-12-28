@@ -5,7 +5,7 @@
  *     wx = cx + lx * cos + lz * sin
  *     wz = cz - lx * sin + lz * cos
  */
-import { refractiveIndex, WHITE_SPECTRUM_LINES, wavelengthToHex } from './materials.js';
+import { refractiveIndex, WHITE_SPECTRUM_LINES, RGB_SPECTRUM_LINES, wavelengthToHex } from './materials.js';
 
 const EPS = 1e-4; // 0.1 µm 防自相交偏移
 const N_AIR = 1.00029;
@@ -151,29 +151,74 @@ function refractOrReflect(dx, dz, nx, nz, n1, n2) {
 
 function getLensRadii(comp) {
     const nd = refractiveIndex(comp.material || 'nbk7', 587.56);
-    const f = Math.abs(comp.focalLengthMm || 100) < 15 ? 100 : (comp.focalLengthMm || 100);
-    const tc = comp.centerThicknessMm || 4.8;
+    const rawF = Number(comp.focalLengthMm) || 100;
+    const f = Math.abs(rawF) < 15 ? (rawF < 0 ? -100 : 100) : rawF;
+    const tc = Math.max(1.5, Number(comp.centerThicknessMm) || 4.8);
     const shape = comp.shape || 'plano-convex';
 
     if (shape === 'plano-convex') {
-        return { R1: (nd - 1) * f, R2: Infinity, tc };
+        return { R1: (nd - 1) * Math.abs(f), R2: Infinity, tc };
+    }
+    if (shape === 'plano-concave') {
+        return { R1: -(nd - 1) * Math.abs(f), R2: Infinity, tc: Math.max(2.0, tc * 0.7) };
     }
     if (shape === 'biconcave') {
         const fNeg = -Math.abs(f);
-        return { R1: 2 * (nd - 1) * fNeg, R2: -2 * (nd - 1) * fNeg, tc: Math.max(2.5, tc * 0.7) };
+        return { R1: 2 * (nd - 1) * fNeg, R2: -2 * (nd - 1) * fNeg, tc: Math.max(2.0, tc * 0.7) };
     }
-    // biconvex (含厚透镜修正近似)
-    const R = 2 * (nd - 1) * f;
+    if (shape === 'meniscus') {
+        // 正弯月透镜：R1 > 0, R2 > 0 且 R2 = 2.5 * R1 -> 1/f = (n-1)(1/R1 - 1/R2) = 0.6(n-1)/R1
+        const R1 = 0.6 * (nd - 1) * Math.abs(f);
+        return { R1, R2: 2.5 * R1, tc };
+    }
+    // biconvex
+    const R = 2 * (nd - 1) * Math.abs(f);
     return { R1: R, R2: -R, tc };
 }
 
-function getPrismVertices(sideMm = 25.0) {
-    const Rc = sideMm / Math.sqrt(3);
+function getPrismVertices(sideMm = 25.0, apexDeg = 60.0) {
+    const alpha = Math.max(25, Math.min(95, Number(apexDeg) || 60)) * Math.PI / 180;
+    const halfBase = sideMm * Math.sin(alpha * 0.5);
+    const height = sideMm * Math.cos(alpha * 0.5);
     return [
-        { x: 0,           z: -Rc },        // 顶角 (-Z)
-        { x:  sideMm / 2, z:  Rc * 0.5 },  // 右底角
-        { x: -sideMm / 2, z:  Rc * 0.5 }   // 左底角
+        { x: 0,         z: -height * (2 / 3) },  // 顶角 (-Z)
+        { x:  halfBase, z:  height * (1 / 3) },  // 右底角
+        { x: -halfBase, z:  height * (1 / 3) }   // 左底角
     ];
+}
+
+function getRightPrismVertices(sizeMm = 25.0) {
+    // 45°-45°-90° 直角棱镜：直角顶点在 (-h, +h)，斜边从 (-h, -h) 到 (+h, +h) 面向 +X/-Z
+    const h = sizeMm * 0.5;
+    return [
+        { x: -h, z: -h },
+        { x:  h, z:  h },
+        { x: -h, z:  h }
+    ];
+}
+
+function getPlateVertices(thicknessMm = 10.0, widthMm = 30.0) {
+    const hx = Math.max(1.0, thicknessMm * 0.5);
+    const hz = Math.max(5.0, widthMm * 0.5);
+    return [
+        { x: -hx, z: -hz },
+        { x:  hx, z: -hz },
+        { x:  hx, z:  hz },
+        { x: -hx, z:  hz }
+    ];
+}
+
+function intersectPolygon(lo, ld, verts, comp, prefix) {
+    let best = null;
+    for (let i = 0; i < verts.length; i++) {
+        const a = verts[i];
+        const b = verts[(i + 1) % verts.length];
+        const h = intersectSegment(lo.x, lo.z, ld.x, ld.z, a.x, a.z, b.x, b.z);
+        if (h && (!best || h.t < best.t)) {
+            best = { ...h, comp, surface: `${prefix}-${i}`, localZ: lo.z + h.t * ld.z };
+        }
+    }
+    return best;
 }
 
 function intersectComponent(ray, comp) {
@@ -185,6 +230,37 @@ function intersectComponent(ray, comp) {
         const hit = intersectSegment(lo.x, lo.z, ld.x, ld.z, 0, -half, 0, half);
         if (!hit) return null;
         return { ...hit, comp, surface: 'mirror', localZ: lo.z + hit.t * ld.z };
+    }
+
+    if (comp.type === 'curved-mirror') {
+        const halfAp = (comp.diameterMm || 25.4) * 0.5;
+        const f = Number(comp.focalLengthMm) || 100;
+        // 凹面镜 (f > 0) 面向 -X 入射光，曲率中心在 x = -2f (R = -2f)；凸面镜 (f < 0) 曲率中心在 x = +2|f|
+        const R = -2 * f;
+        const hit = intersectLensArc(lo.x, lo.z, ld.x, ld.z, 0, R, halfAp);
+        if (!hit) return null;
+        return { t: hit.t, nx: hit.nx, nz: hit.nz, comp, surface: 'mirror', localZ: hit.hz };
+    }
+
+    if (comp.type === 'beam-dump') {
+        const half = (comp.diameterMm || 35.6) * 0.5;
+        const hit = intersectSegment(lo.x, lo.z, ld.x, ld.z, 0, -half, 0, half);
+        if (!hit) return null;
+        return { ...hit, comp, surface: 'beam-dump', localZ: lo.z + hit.t * ld.z };
+    }
+
+    if (comp.type === 'polarizer') {
+        const half = (comp.diameterMm || 25.4) * 0.5;
+        const hit = intersectSegment(lo.x, lo.z, ld.x, ld.z, 0, -half, 0, half);
+        if (!hit) return null;
+        return { ...hit, comp, surface: 'polarizer', localZ: lo.z + hit.t * ld.z };
+    }
+
+    if (comp.type === 'grating') {
+        const half = (comp.diameterMm || 25.4) * 0.5;
+        const hit = intersectSegment(lo.x, lo.z, ld.x, ld.z, 0, -half, 0, half);
+        if (!hit) return null;
+        return { ...hit, comp, surface: 'grating', localZ: lo.z + hit.t * ld.z };
     }
 
     if (comp.type === 'detector') {
@@ -225,20 +301,18 @@ function intersectComponent(ray, comp) {
     }
 
     if (comp.type === 'prism') {
-        const v = getPrismVertices(comp.sideMm || 25.0);
-        const edges = [
-            [v[0], v[1], 'prism-face-0'],
-            [v[1], v[2], 'prism-face-1'],
-            [v[2], v[0], 'prism-face-2']
-        ];
-        let best = null;
-        for (const [a, b, label] of edges) {
-            const h = intersectSegment(lo.x, lo.z, ld.x, ld.z, a.x, a.z, b.x, b.z);
-            if (h && (!best || h.t < best.t)) {
-                best = { ...h, comp, surface: label, localZ: lo.z + h.t * ld.z };
-            }
-        }
-        return best;
+        const v = getPrismVertices(comp.sideMm || 25.0, comp.apexDeg || 60.0);
+        return intersectPolygon(lo, ld, v, comp, 'prism-face');
+    }
+
+    if (comp.type === 'right-prism') {
+        const v = getRightPrismVertices(comp.sizeMm || 25.0);
+        return intersectPolygon(lo, ld, v, comp, 'right-prism-face');
+    }
+
+    if (comp.type === 'plate') {
+        const v = getPlateVertices(comp.thicknessMm || 10.0, comp.widthMm || 32.0);
+        return intersectPolygon(lo, ld, v, comp, 'plate-face');
     }
 
     return null;
@@ -278,26 +352,46 @@ export function traceOpticalBench(benchState) {
     for (const em of emitters) {
         const rayCount = Math.max(1, Math.min(41, em.rayCount || 7));
         const beamWidthMm = Math.max(0, em.beamWidthMm ?? 8.0);
+        const beamType = em.beamType || 'collimated';
+        const divRad = (Math.max(1, Math.min(40, Number(em.divergenceDeg) || 12)) * Math.PI) / 180;
+        const polAngleDeg = Number(em.polAngleDeg) || 0;
         const wavelengths = em.spectrumMode === 'white'
             ? WHITE_SPECTRUM_LINES.map(w => w.nm)
-            : [em.wavelengthNm || 532.0];
+            : em.spectrumMode === 'rgb'
+                ? RGB_SPECTRUM_LINES.map(w => w.nm)
+                : [Number(em.wavelengthNm) || 532.0];
 
-        const baseDir = toWorldDir(1, 0, em);
         for (const nm of wavelengths) {
             const hex = wavelengthToHex(nm);
             const wWeight = 1 / wavelengths.length;
             for (let i = 0; i < rayCount; i++) {
                 const frac = rayCount === 1 ? 0 : (i / (rayCount - 1) - 0.5);
-                const lz = frac * beamWidthMm;
+                let lz = frac * beamWidthMm;
+                let localDx = 1;
+                let localDz = 0;
+
+                if (beamType === 'point') {
+                    lz = 0;
+                    const ang = frac * divRad;
+                    localDx = Math.cos(ang);
+                    localDz = Math.sin(ang);
+                } else if (beamType === 'converging') {
+                    const ang = -frac * divRad * 0.5;
+                    localDx = Math.cos(ang);
+                    localDz = Math.sin(ang);
+                }
+
                 const origin = toWorldPoint(em.outputOffsetMm || 0, lz, em);
+                const dir = toWorldDir(localDx, localDz, em);
                 queue.push({
                     x: origin.x,
                     z: origin.z,
-                    dx: baseDir.x,
-                    dz: baseDir.z,
+                    dx: dir.x,
+                    dz: dir.z,
                     wavelengthNm: nm,
                     hex,
                     intensity: wWeight,
+                    polAngleDeg,
                     oplMm: 0,
                     nCurrent: N_AIR,
                     insideCompId: null,
@@ -309,7 +403,7 @@ export function traceOpticalBench(benchState) {
     }
 
     // 非序列追迹主循环
-    while (queue.length > 0 && segments.length < 3000) {
+    while (queue.length > 0 && segments.length < 4500) {
         const ray = queue.shift();
         if (ray.depth > maxDepth || ray.intensity < 0.01) continue;
 
@@ -375,14 +469,78 @@ export function traceOpticalBench(benchState) {
             continue;
         }
 
-        if (nearest.surface === 'aperture-block') {
+        if (nearest.surface === 'aperture-block' || nearest.surface === 'beam-dump') {
             blockedCount++;
+            continue;
+        }
+
+        if (nearest.surface === 'polarizer') {
+            const mode = comp.filterMode || 'polarizer';
+            let nextI = ray.intensity;
+            let nextPol = ray.polAngleDeg ?? 0;
+            if (mode === 'nd') {
+                const od = Math.max(0, Math.min(3.0, Number(comp.opticalDensity) || 0.3));
+                nextI = ray.intensity * Math.pow(10, -od);
+            } else {
+                const axisDeg = Number(comp.polAxisDeg) || 0;
+                const dRad = ((nextPol - axisDeg) * Math.PI) / 180;
+                const c = Math.cos(dRad);
+                nextI = ray.intensity * c * c;
+                nextPol = axisDeg;
+            }
+            if (nextI >= 0.01) {
+                queue.push({
+                    ...ray,
+                    x: hx + ray.dx * EPS * 6,
+                    z: hz + ray.dz * EPS * 6,
+                    intensity: nextI,
+                    polAngleDeg: nextPol,
+                    oplMm: nextOpl,
+                    depth: ray.depth + 1
+                });
+            } else {
+                blockedCount++;
+            }
             continue;
         }
 
         // 将局部法线转回世界坐标
         const wn = toWorldDir(nearest.nx, nearest.nz, comp);
         const cosI = -(ray.dx * wn.x + ray.dz * wn.z);
+
+        if (nearest.surface === 'grating') {
+            const lpmm = Math.max(100, Math.min(2400, Number(comp.linesPerMm) || 600));
+            const dMm = 1.0 / lpmm;
+            const lambdaMm = ray.wavelengthNm * 1e-6;
+            const isTrans = comp.gratingMode === 'transmissive';
+            // 局部坐标系切向 t = (-wn.z, wn.x)
+            const tx = -wn.z;
+            const tz = wn.x;
+            const sinI = ray.dx * tx + ray.dz * tz;
+            const orders = comp.showOrders === 'first' ? [1] : [0, 1, -1];
+            const weights = { 0: 0.28, 1: 0.52, '-1': 0.20 };
+            for (const m of orders) {
+                const sinM = sinI + (m * lambdaMm) / dMm;
+                if (Math.abs(sinM) >= 0.995) continue;
+                const cosM = Math.sqrt(1 - sinM * sinM);
+                // 反射级次沿 +wn 出射，透射级次沿 -wn 出射
+                const nSign = isTrans ? -1 : 1;
+                const odx = nSign * cosM * wn.x + sinM * tx;
+                const odz = nSign * cosM * wn.z + sinM * tz;
+                const len = Math.hypot(odx, odz) || 1;
+                queue.push({
+                    ...ray,
+                    x: hx + (odx / len) * EPS * 6,
+                    z: hz + (odz / len) * EPS * 6,
+                    dx: odx / len,
+                    dz: odz / len,
+                    intensity: ray.intensity * (weights[m] || 0.35),
+                    oplMm: nextOpl,
+                    depth: ray.depth + 1
+                });
+            }
+            continue;
+        }
 
         if (nearest.surface === 'mirror') {
             const rdx = ray.dx + 2 * cosI * wn.x;
@@ -429,7 +587,7 @@ export function traceOpticalBench(benchState) {
             continue;
         }
 
-        if (comp.type === 'lens' || comp.type === 'prism') {
+        if (comp.type === 'lens' || comp.type === 'prism' || comp.type === 'right-prism' || comp.type === 'plate') {
             const entering = ray.insideCompId !== comp.id;
             const nGlass = refractiveIndex(comp.material || 'nbk7', ray.wavelengthNm);
             const n1 = entering ? N_AIR : nGlass;

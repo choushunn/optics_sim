@@ -6,17 +6,36 @@
 import { SANDBOX_CATALOG } from './engine.js';
 
 export function buildSandboxLeftDockMarkup() {
-    const libraryButtons = SANDBOX_CATALOG.map(item => `
-        <button data-add-type="${item.type}" class="ios-tile flex flex-col items-start gap-0.5 !py-1.5 !px-2 text-left" title="${item.specText}">
-            <span class="text-[11.5px] font-medium text-white">${item.short}</span>
-            <span class="text-[9px] font-mono-num text-[#64d2ff] truncate w-full">${item.vendor}</span>
-        </button>
+    const groups = [];
+    const seen = new Map();
+    for (const item of SANDBOX_CATALOG) {
+        const g = item.group || '通用器件';
+        if (!seen.has(g)) {
+            const arr = [];
+            seen.set(g, arr);
+            groups.push([g, arr]);
+        }
+        seen.get(g).push(item);
+    }
+
+    const libraryHTML = groups.map(([groupName, items]) => `
+        <div class="mb-2 last:mb-0">
+            <div class="text-[10px] font-medium text-white/45 px-0.5 mb-1">${groupName}</div>
+            <div class="grid grid-cols-2 gap-1.5">
+                ${items.map(item => `
+                    <button data-add-type="${item.type}" class="ios-tile flex flex-col items-start gap-0.5 !py-1.5 !px-2 text-left" title="${item.specText}">
+                        <span class="text-[11px] font-medium text-white truncate w-full">${item.short}</span>
+                        <span class="text-[8.5px] font-mono-num text-[#64d2ff] truncate w-full">${item.vendor}</span>
+                    </button>
+                `).join('')}
+            </div>
+        </div>
     `).join('');
 
     return `
-        <div class="px-2.5 pt-2 pb-1.5 border-b border-white/10 shrink-0">
-            <div class="studio-nav-heading !px-0.5">器件库（点击添加到台面）</div>
-            <div class="grid grid-cols-2 gap-1.5">${libraryButtons}</div>
+        <div class="px-2.5 pt-2 pb-1.5 border-b border-white/10 shrink-0 max-h-[54%] overflow-y-auto">
+            <div class="studio-nav-heading !px-0.5">标准器件库（13 类 · 点击添加）</div>
+            ${libraryHTML}
         </div>
         <div class="flex-1 min-h-0 flex flex-col px-2.5 pt-2 pb-2 overflow-hidden">
             <div class="flex items-center justify-between px-0.5 pb-1.5 shrink-0">
@@ -130,18 +149,26 @@ export function buildSandboxMarkup() {
                     <div class="grid grid-cols-3 gap-1.5">
                         <button data-preset="prismDispersion" class="preset-btn ios-tile is-active text-center py-1.5 text-[11px] font-medium">棱镜色散</button>
                         <button data-preset="lensFocus" class="preset-btn ios-tile text-center py-1.5 text-[11px] font-medium">双镜聚焦</button>
+                        <button data-preset="galileanExpander" class="preset-btn ios-tile text-center py-1.5 text-[11px] font-medium">伽利略扩束</button>
+                        <button data-preset="gratingSpec" class="preset-btn ios-tile text-center py-1.5 text-[11px] font-medium">光栅分光</button>
+                        <button data-preset="tirPeriscope" class="preset-btn ios-tile text-center py-1.5 text-[11px] font-medium">直角TIR潜望</button>
                         <button data-preset="dualArm" class="preset-btn ios-tile text-center py-1.5 text-[11px] font-medium">分束双臂</button>
                     </div>
                 </div>
 
-                <!-- M6 孔距吸附设置 -->
+                <!-- M6 孔距吸附与追迹深度设置 -->
                 <div class="flex items-center justify-between text-[11px] px-0.5">
-                    <span class="text-white/60">台面吸附步长</span>
+                    <span class="text-white/60">台面吸附</span>
                     <div class="inline-flex gap-1">
-                        <button data-snap="25" class="snap-btn ios-chip-btn is-active !h-6 !px-2 !text-[10.5px]">M6 25mm</button>
+                        <button data-snap="25" class="snap-btn ios-chip-btn is-active !h-6 !px-2 !text-[10.5px]">25mm</button>
                         <button data-snap="5" class="snap-btn ios-chip-btn !h-6 !px-2 !text-[10.5px]">5mm</button>
                         <button data-snap="0" class="snap-btn ios-chip-btn !h-6 !px-2 !text-[10.5px]">自由</button>
                     </div>
+                </div>
+                <div class="flex items-center gap-2 text-[11px] px-0.5">
+                    <span class="text-white/60 shrink-0">追迹深度</span>
+                    <input id="sb-max-depth" type="range" min="4" max="20" step="1" value="12" style="--slider-accent:#bf5af2;" class="ios-slider flex-1" />
+                    <span id="sb-val-depth" class="font-mono-num text-[#bf5af2] w-6 text-right">12</span>
                 </div>
 
                 <!-- 始终常驻的选中器件属性面板 -->

@@ -36,8 +36,33 @@ export const OPTICAL_GLASSES = Object.freeze({
         B: [1.34533359, 0.209073176, 0.937357162],
         C: [0.00997743871, 0.0470450767, 111.886764],
         tintHex: 0xfef3c7
+    },
+    caf2: {
+        id: 'caf2',
+        name: 'CaF₂ 氟化钙 (超低色散)',
+        shortName: 'CaF₂',
+        B: [0.5675888, 0.4710914, 3.8484723],
+        C: [0.00252643, 0.01007833, 1200.556],
+        tintHex: 0xeff6ff
+    },
+    nlasf9: {
+        id: 'nlasf9',
+        name: 'N-LASF9 高折射率重镧',
+        shortName: 'N-LASF9',
+        B: [2.00029547, 0.298926886, 1.80691843],
+        C: [0.0121426017, 0.0538736236, 156.530829],
+        tintHex: 0xfed7aa
     }
 });
+
+/**
+ * 三基色激光合束光谱 (632.8 / 532.0 / 450.0 nm)
+ */
+export const RGB_SPECTRUM_LINES = Object.freeze([
+    { nm: 632.8, hex: 0xff3b30, css: '#ff3b30', label: '633 nm' },
+    { nm: 532.0, hex: 0x30d158, css: '#30d158', label: '532 nm' },
+    { nm: 450.0, hex: 0x0a84ff, css: '#0a84ff', label: '450 nm' }
+]);
 
 /**
  * 7 波段可见光白光色散光谱（420 nm 紫 -> 660 nm 红）
